@@ -1,7 +1,7 @@
 name: Pruebas y paquete experimental
 on:
   push:
-    branches: [main]
+    branches: [main, feature/persistent-palette]
   pull_request:
     branches: [main]
   workflow_dispatch:

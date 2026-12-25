@@ -1,7 +1,7 @@
 # Maintainer: AyusOS
 # Development packaging recipe. Run from an extracted source checkout.
 pkgname=ayusos-branding
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc='Personalización reversible de AyusOS para KDE Plasma 6'
 arch=('any')

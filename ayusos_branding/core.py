@@ -436,7 +436,7 @@ class Branding:
             self.install(icons/"index.theme",index.encode())
             self.install(icons/"128x128/apps/ayusos-inicio.png",self.asset("ayusos-inicio.png"))
             base=self.data/"plasma/look-and-feel"/THEME
-            self.install(base/"metadata.json",jsonbytes({"KPackageStructure":"Plasma/LookAndFeel","KPlugin":{"Id":THEME,"Name":"AyusOS Branding","Description":"Identidad visual de AyusOS para Plasma 6","Authors":[{"Name":"AyusOS"}],"License":"GPL-3.0-or-later","Version":"0.1.1"}}))
+            self.install(base/"metadata.json",jsonbytes({"KPackageStructure":"Plasma/LookAndFeel","KPlugin":{"Id":THEME,"Name":"AyusOS Branding","Description":"Identidad visual de AyusOS para Plasma 6","Authors":[{"Name":"AyusOS"}],"License":"GPL-3.0-or-later","Version":"0.1.2"}}))
             self.install(base/"contents/colors",palette)
             defaults=self.asset("upstream-defaults").decode().replace("AyusOSRolling","AyusOSBranding").replace("Theme=AyusOS\n","Theme=AyusOSBranding\n")
             # Leave wallpaper and cursors to explicit selections; never run upstream layout scripts.
@@ -460,16 +460,27 @@ class Branding:
         docs={n:Config(value) for n,value in before.items()}
         if theme:
             glob=docs["kdeglobals"]
-            source=Config(self.asset("AyusOSRolling.colors"))
+            # Apply the complete palette as individual appearance settings.
+            # Do not switch LookAndFeelPackage: Plasma's startup would then
+            # regenerate kdedefaults and unrelated defaults beyond our journal.
+            palette=self.asset("AyusOSRolling.colors").replace(b"ColorScheme=AyusOSRolling",b"ColorScheme=AyusOSBranding")
+            source=Config(palette)
             for group in source.groups:
                 if group.startswith(("Colors:","ColorEffects:")):
                     glob.change(group,{**{k:None for k in glob.vals(group)},**source.vals(group)})
-            gl={"ColorScheme":SCHEME,"AccentColor":"25,181,121"}
+            # The scheme itself contains the AyusOS teal accent. A transparent
+            # QColor selects the scheme's own accent instead of asking Plasma
+            # to tint/recalculate it. ColorSchemeHash is KDE's SHA-1 fingerprint
+            # of the exact installed scheme, not a security checksum.
+            gl={"ColorScheme":SCHEME,"AccentColor":"0,0,0,0",
+                "ColorSchemeHash":hashlib.sha1(palette).hexdigest(),
+                "shadeSortColumn":source.vals("General")["shadeSortColumn"]}
             if fonts:
                 gl.update(font=FONT,menuFont=FONT,toolBarFont=FONT,smallestReadableFont=FONT,fixed=FONT.replace("Sans","Sans Mono"))
             glob.change("General",gl)
-            glob.change("KDE",{"LookAndFeelPackage":THEME,"widgetStyle":"Breeze"})
+            glob.change("KDE",{"widgetStyle":"Breeze","contrast":source.vals("KDE")["contrast"]})
             glob.change("Icons",{"Theme":ICON})
+            glob.change("WM",source.vals("WM"))
             if fonts: glob.change("WM",{"activeFont":FONT})
             docs["kwinrc"].change("org.kde.kdecoration2",{"library":"org.kde.breeze","theme":"Breeze","BorderSizeAuto":"true"})
             docs["breezerc"].change("Common",{"ShadowColor":"23,133,91","ShadowSize":"ShadowMedium","ShadowStrength":"255","OutlineEnabled":"true"})

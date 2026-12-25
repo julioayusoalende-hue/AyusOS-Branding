@@ -54,7 +54,7 @@ launchers=applications:org.kde.dolphin.desktop
 AppletOrder=8;9
 """
 SHELL_BYTES=b"[PlasmaViews][Panel 7]\nfloating=0\n[PlasmaViews][Panel 7][Defaults]\nthickness=35\n"
-KDE_BYTES=b"# Mi configuracion\n[General]\nColorScheme=BreezeLight\nfont=Personal\n[Icons]\nTheme=Original\n[Unrelated]\nkeep=yes\n"
+KDE_BYTES=b"# Mi configuracion\n[General]\nColorScheme=BreezeLight\nfont=Personal\nColorSchemeHash=original\n[KDE]\nLookAndFeelPackage=org.original.desktop\n[Icons]\nTheme=Original\n[Unrelated]\nkeep=yes\n"
 
 class CoreTests(unittest.TestCase):
     def setUp(self):
@@ -79,7 +79,11 @@ class CoreTests(unittest.TestCase):
     def test_apply_and_exact_byte_restore(self):
         self.apply(panel=True)
         self.assertEqual(Config(self.raw("kdeglobals")).vals("General")["ColorScheme"],SCHEME)
-        self.assertEqual(Config(self.raw("kdeglobals")).vals("KDE")["LookAndFeelPackage"],THEME)
+        self.assertEqual(Config(self.raw("kdeglobals")).vals("KDE")["LookAndFeelPackage"],"org.original.desktop")
+        self.assertEqual(Config(self.raw("kdeglobals")).vals("General")["AccentColor"],"0,0,0,0")
+        installed=(self.app.data/"color-schemes"/(SCHEME+".colors")).read_bytes()
+        self.assertEqual(Config(self.raw("kdeglobals")).vals("General")["ColorSchemeHash"],hashlib.sha1(installed).hexdigest())
+        self.assertEqual(Config(self.raw("kdeglobals")).vals("WM")["activeBackground"],"39,44,49")
         self.assertEqual(Config(self.raw("kdeglobals")).vals("Icons")["Theme"],ICON)
         self.assertEqual(Config(self.raw("kdeglobals")).vals("Unrelated")["keep"],"yes")
         layout=Config(self.raw(LAYOUT))
