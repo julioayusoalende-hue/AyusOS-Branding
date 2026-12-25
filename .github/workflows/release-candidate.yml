@@ -1,0 +1,65 @@
+name: Preparar candidato verificable 0.1.4
+on:
+  push:
+    branches: [ci/release-candidate-0.1.4]
+    paths: ['.github/workflows/release-candidate.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Preparar entorno desechable de construcción
+        run: |
+          sed -i '/^\[options\]/a DisableSandboxNetwork' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed git python pyside6 plasma-workspace papirus-icon-theme noto-fonts libarchive
+      - uses: actions/checkout@v4
+        with:
+          ref: 589638f142f57906a713f467a28cd5042b32450a
+      - name: Recuperar binario exacto validado
+        uses: actions/download-artifact@v4
+        with:
+          name: ayusos-branding-paquete-experimental
+          run-id: 51849631736
+          github-token: ${{ github.token }}
+          path: /tmp/candidate
+      - name: Verificar paquete y preparar fuentes completas
+        run: |
+          set -euxo pipefail
+          cd "$GITHUB_WORKSPACE"
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)" = "589638f142f57906a713f467a28cd5042b32450a"
+          printf '%s  %s\n' d4cdd5b532b80312ac58e08507d72f8407a302e0600df9c711ed40b0b00cb261 /tmp/candidate/ayusos-branding-0.1.4-1-any.pkg.tar.zst | sha256sum --strict -c
+          useradd -m ayus-test
+          mkdir -p /tmp/sources/ayusos-branding-0.1.4
+          git -c safe.directory="$GITHUB_WORKSPACE" archive HEAD | tar -xf - -C /tmp/sources/ayusos-branding-0.1.4
+          chown -R ayus-test:ayus-test /tmp/sources
+          cd /tmp/sources/ayusos-branding-0.1.4
+          runuser -u ayus-test -- python tools/fetch_assets.py
+          test -f LICENSE && test -f THIRD-PARTY.md
+          cd /tmp/sources
+          tar --sort=name --mtime='@0' --owner=0 --group=0 --numeric-owner -cf - ayusos-branding-0.1.4 | gzip -n > /tmp/candidate/ayusos-branding-0.1.4-fuentes.tar.gz
+      - name: Reconstruir desde el tarball y comparar contenido instalado
+        run: |
+          set -euxo pipefail
+          mkdir -p /tmp/rebuild
+          tar -xf /tmp/candidate/ayusos-branding-0.1.4-fuentes.tar.gz -C /tmp/rebuild
+          chown -R ayus-test:ayus-test /tmp/rebuild
+          cd /tmp/rebuild/ayusos-branding-0.1.4
+          runuser -u ayus-test -- makepkg --noconfirm --cleanbuild --force
+          mkdir -p /tmp/original-payload /tmp/rebuilt-payload
+          bsdtar -xf /tmp/candidate/ayusos-branding-0.1.4-1-any.pkg.tar.zst -C /tmp/original-payload usr
+          bsdtar -xf ayusos-branding-0.1.4-1-any.pkg.tar.zst -C /tmp/rebuilt-payload usr
+          diff -r --no-dereference /tmp/original-payload/usr /tmp/rebuilt-payload/usr
+          echo "REBUILT_PAYLOAD_IDENTICAL"
+          cd /tmp/candidate
+          sha256sum *.pkg.tar.zst *.tar.gz > SHA256SUMS
+          sha256sum --strict -c SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ayusos-branding-0.1.4-candidato
+          path: /tmp/candidate/
+          retention-days: 7
+          if-no-files-found: error
