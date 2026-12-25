@@ -114,8 +114,19 @@ def main():
         assert hash_system()==baseline
         log("REAL_PLASMA_APPLY_PASS")
         log("REAL_SECONDARY_PANEL_PASS")
+        # Record actual file and effective KConfig before and after the
+        # unrelated preference is set, to distinguish a product regression
+        # from a later KDE writer or a test assumption.
+        def kde_state(label):
+            raw=(backend.config/"kdeglobals").read_text()
+            effective=subprocess.run(["/usr/bin/kreadconfig6","--file","kdeglobals","--group","General","--key","ColorScheme","--default","ABSENT"],capture_output=True,text=True,timeout=10)
+            log(label+"="+repr(raw)+" EFFECTIVE="+effective.stdout.strip())
+        kde_state("AFTER_APPLY")
+        assert Config((backend.config/"kdeglobals").read_bytes()).vals("General").get("ColorScheme")==SCHEME
         # A later unrelated user setting must survive a relogin and restoration.
         subprocess.run(["/usr/bin/kwriteconfig6","--file","kdeglobals","--group","BrandingLab","--key","UnrelatedMarker","preserve"],check=True,timeout=20)
+        kde_state("AFTER_UNRELATED")
+        assert Config((backend.config/"kdeglobals").read_bytes()).vals("General").get("ColorScheme")==SCHEME
         boot_id=Path("/proc/sys/kernel/random/boot_id").read_text().strip()
         state.write_text(json.dumps({"phase":"applied","baseline":baseline,"secondary":secondary,"panel":original,"widgets":widgets,"boot_id":boot_id,"log":LOG}))
         window.hide();QTest.qWait(1200);stage("applied")
@@ -133,7 +144,9 @@ def main():
     log("VERIFIED_NEW_BOOT_ID="+new_boot_id)
     assert backend.journal() is not None
     current=Config((backend.config/"kdeglobals").read_bytes())
-    assert current.vals("General")["ColorScheme"]==SCHEME
+    effective=subprocess.run(["/usr/bin/kreadconfig6","--file","kdeglobals","--group","General","--key","ColorScheme","--default","ABSENT"],capture_output=True,text=True,timeout=10)
+    log("AFTER_REBOOT="+repr((backend.config/"kdeglobals").read_text())+" EFFECTIVE="+effective.stdout.strip())
+    assert current.vals("General").get("ColorScheme")==SCHEME,(current.vals("General"),effective.stdout.strip())
     assert current.vals("BrandingLab")["UnrelatedMarker"]=="preserve"
     assert panel_values()[record["secondary"]].get("location")==record["panel"].get("location")
     assert panel_widgets(record["secondary"])==record["widgets"]
