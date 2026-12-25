@@ -16,11 +16,18 @@ cleanup() {
   [[ -z "${vm:-}" ]] || kill "$vm" 2>/dev/null || true
   [[ -z "${server:-}" ]] || kill "$server" 2>/dev/null || true
   wait "${vm:-0}" 2>/dev/null || true
+  if mountpoint -q "$guest"; then umount "$guest" || true; fi
 }
 trap cleanup EXIT
 df -h
 # Actual Arch root filesystem: no AyusOS ISO, no modifications to user's machine.
-pacstrap -K -c "$guest" base linux plasma-desktop plasma-workspace sddm xorg-server mesa noto-fonts papirus-icon-theme pyside6 python curl konsole
+mount --bind "$guest" "$guest"
+pacstrap -K -c -P "$guest" base linux plasma-desktop plasma-workspace sddm xorg-server mesa noto-fonts papirus-icon-theme pyside6 python curl konsole
+test -r "$guest/etc/pacman.conf"
+test -f "$guest/usr/bin/pacman"
+# Keep the signed repository policies; remove only CI-specific unrecognized directive in guest.
+sed -i '/^DisableSandboxNetwork$/d' "$guest/etc/pacman.conf"
+arch-chroot "$guest" pacman --version
 install -m644 "$package" "$guest/tmp/ayusos-branding.pkg.tar.zst"
 arch-chroot "$guest" pacman -U --noconfirm /tmp/ayusos-branding.pkg.tar.zst
 arch-chroot "$guest" pacman -Qkk ayusos-branding
@@ -56,7 +63,10 @@ arch-chroot "$guest" chown -R lab:lab /home/lab
 arch-chroot "$guest" systemctl enable sddm systemd-networkd
 arch-chroot "$guest" systemctl set-default graphical.target
 sed -i 's/^MODULES=.*/MODULES=(virtio_pci virtio_blk virtio_net virtio_gpu)/' "$guest/etc/mkinitcpio.conf"
+sed -i 's/ autodetect / /g' "$guest/etc/mkinitcpio.conf"
+printf 'KEYMAP=us\n' >"$guest/etc/vconsole.conf"
 arch-chroot "$guest" mkinitcpio -P
+umount "$guest"
 truncate -s 20G "$disk"
 mkfs.ext4 -F -d "$guest" "$disk"
 python "$rootdir/tests/vm/server.py" "$results" >"$results/server.log" 2>&1 &
