@@ -51,7 +51,7 @@ class Window(QWidget):
         cv.addWidget(self.gallery)
         self.variant=QComboBox();self.variant.addItem("Oscuro","oscuro");self.variant.addItem("Claro","claro");cv.addWidget(self.variant)
         self.panel=QCheckBox("Panel estilo AyusOS (conservar widgets)");cv.addWidget(self.panel)
-        self.ghostty=QCheckBox("Añadir la paleta AyusOS para Ghostty");cv.addWidget(self.ghostty)
+        self.ghostty=QCheckBox("Aplicar la paleta AyusOS en Ghostty");cv.addWidget(self.ghostty)
         note=QLabel("El panel mantiene tus widgets y aplicaciones fijadas. Los recursos se guardan en tu cuenta; no se modifican el sistema ni sus repositorios.")
         note.setWordWrap(True);note.setObjectName("note");cv.addWidget(note);cv.addStretch(1)
         columns.addWidget(controls,2)
@@ -60,13 +60,16 @@ class Window(QWidget):
         self.restore=QPushButton("Restaurar aspecto anterior");self.restore.setObjectName("restore")
         self.apply=QPushButton("Aplicar aspecto AyusOS");self.apply.setObjectName("apply")
         self.icons=QPushButton("Actualizar iconos");self.icons.setObjectName("icons")
-        buttons.addWidget(self.restore);buttons.addWidget(self.icons);buttons.addStretch(1);buttons.addWidget(self.apply)
+        self.ghostty_apply=QPushButton("Aplicar Ghostty")
+        self.ghostty_apply.setObjectName("ghostty-apply")
+        buttons.addWidget(self.restore);buttons.addWidget(self.icons);buttons.addWidget(self.ghostty_apply);buttons.addStretch(1);buttons.addWidget(self.apply)
         self.gallery.currentIndexChanged.connect(self.update_preview)
         self.variant.currentIndexChanged.connect(self.update_preview)
         self.wallpaper.toggled.connect(self.gallery.setEnabled)
         self.wallpaper.toggled.connect(self.variant.setEnabled)
         self.apply.clicked.connect(self.on_apply);self.restore.clicked.connect(self.on_restore)
         self.icons.clicked.connect(self.on_icons)
+        self.ghostty_apply.clicked.connect(self.on_ghostty)
         self.setStyleSheet("""
             QWidget { color:#e4ede8; background:#182320; font-size:14px; }
             QLabel#title { font-size:30px; font-weight:700; color:#70e1b4; }
@@ -113,6 +116,7 @@ class Window(QWidget):
             self.restore.setEnabled(record is not None)
             self.apply.setEnabled(self.is_compatible and record is None)
             self.icons.setEnabled(self.is_compatible and self.engine.can_update_icons())
+            self.ghostty_apply.setEnabled(self.is_compatible and (record is None or record[2]=="applied"))
             if message:
                 self.status.setText(message)
             elif record is not None:
@@ -120,7 +124,7 @@ class Window(QWidget):
             elif self.is_compatible:
                 self.status.setText("Listo. Se hará una copia de los ajustes antes de aplicarlos.")
         except Exception as exc:
-            self.apply.setEnabled(False);self.restore.setEnabled(False);self.icons.setEnabled(False);self.status.setText(str(exc))
+            self.apply.setEnabled(False);self.restore.setEnabled(False);self.icons.setEnabled(False);self.ghostty_apply.setEnabled(False);self.status.setText(str(exc))
 
     def on_apply(self):
         choice=dict(theme=self.theme.isChecked(),wallpaper=self.wallpaper.isChecked(),panel=self.panel.isChecked(),
@@ -131,6 +135,12 @@ class Window(QWidget):
             "Se guardará una copia de tus preferencias y el panel de Plasma se reiniciará durante unos segundos. No se cambiarán paquetes ni otros datos. ¿Continuar?",
             QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
         self.start_job(lambda:self.engine.apply(**choice))
+
+    def on_ghostty(self):
+        if QMessageBox.question(self,"Aplicar paleta Ghostty",
+            "Se guardará tu configuración original y se aplicará la paleta AyusOS sin cerrar terminales. ¿Continuar?",
+            QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
+        self.start_job(self.engine.apply_ghostty)
 
     def on_icons(self):
         self.start_job(self.engine.update_icons)
@@ -143,7 +153,7 @@ class Window(QWidget):
 
     def start_job(self,func):
         if self.job is not None:return
-        self.apply.setEnabled(False);self.restore.setEnabled(False);self.icons.setEnabled(False)
+        self.apply.setEnabled(False);self.restore.setEnabled(False);self.icons.setEnabled(False);self.ghostty_apply.setEnabled(False)
         self.status.setText("Trabajando… No cierres la aplicación.")
         job=Job(func,self);self.job=job
         job.succeeded.connect(self.success);job.failed.connect(self.failure)

@@ -13,7 +13,7 @@ Aplicación independiente en español para personalizar KDE Plasma 6 en Arch Lin
 - Colores y estilo Breeze de AyusOS, ventanas, fuentes Noto si están disponibles e iconos Papirus con detalles teal.
 - Doce parejas de fondos de Rolling en resolución original, con vista previa y variantes claras y oscuras.
 - Panel inferior flotante opcional, con grosor de AyusOS y menú con icono propio cuando se selecciona también el tema. Se mantienen los widgets, lanzadores, actividades y paneles secundarios.
-- Paleta de Ghostty disponible con un nombre independiente, sin cambiar tu configuración de terminal.
+- Paleta de Ghostty: opción de activación automática y reversible en la próxima versión 0.1.4.
 - Copia previa y restauración: los cambios posteriores no relacionados se conservan; los conflictos se muestran antes de sustituir la copia exacta.
 
 La aplicación ajusta componentes visuales individuales. **No sustituye el tema global de la distribución** ni modifica sus valores de configuración predeterminados. La paleta conserva su propio acento teal y los colores originales; el recurso del tema visual queda disponible por separado. AyusOS Branding no cambia `/etc`, `/usr`, repositorios, paquetes, gestor de arranque, kernel, archivos personales ni identidad de la distribución al aplicar o restaurar.
@@ -53,6 +53,10 @@ makepkg
 ```
 
 Ejecuta `makepkg` como usuario, no como root. Si partes de un clon del repositorio en lugar del archivo de fuentes completo, ejecuta primero `python tools/fetch_assets.py`; recupera los archivos originales de una revisión fijada y comprueba su integridad. Instala las dependencias desde el gestor de software de tu propia distribución.
+
+### Paleta de Ghostty (candidato 0.1.4)
+
+Marca la opción de Ghostty al aplicar la apariencia, o pulsa **Aplicar Ghostty** si ya tienes el aspecto de AyusOS aplicado. Se añade sólo una inclusión de la paleta AyusOS al archivo Ghostty activo, conservando las demás preferencias. Si Ghostty está administrado por su servicio de usuario y está abierto, se solicita una recarga sin cerrar terminales. De lo contrario puedes recargar con `Ctrl+Mayús+,`. **Restaurar aspecto anterior** retira el bloque propio y recupera la configuración previa, conservando cambios ajenos.
 
 ## Seguridad y recuperación
 

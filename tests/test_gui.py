@@ -81,6 +81,20 @@ class GuiTest(unittest.TestCase):
         self.assertEqual((self.branding.config/SHELL).read_bytes(),SHELL_BYTES)
         self.assertIn("recuperó",self.window.status.text())
         self.assertTrue(self.window.apply.isEnabled())
+    def test_ghostty_button_after_active_theme(self):
+        with patch.object(QMessageBox,"question",return_value=QMessageBox.Yes):
+            QTest.mouseClick(self.window.apply,Qt.LeftButton)
+            self.wait_idle()
+            self.assertTrue(self.window.ghostty_apply.isEnabled())
+            QTest.mouseClick(self.window.ghostty_apply,Qt.LeftButton)
+            self.wait_idle()
+            self.assertIn("aplicada",self.window.status.text())
+            self.assertIn(b"config-file = themes/AyusOSBranding",(self.branding.config/"ghostty/config").read_bytes())
+            QTest.mouseClick(self.window.restore,Qt.LeftButton)
+            self.wait_idle()
+        self.assertFalse((self.branding.config/"ghostty/config").exists())
+        self.assertEqual((self.branding.config/"kdeglobals").read_bytes(),KDE_BYTES)
+
     def test_cancel_does_not_change_config(self):
         with patch.object(QMessageBox,"question",return_value=QMessageBox.No):
             QTest.mouseClick(self.window.apply,Qt.LeftButton)

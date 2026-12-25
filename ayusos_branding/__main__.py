@@ -17,6 +17,8 @@ def main():
     apply.add_argument("--fondo",choices=COLLECTION,default="cumbre-de-jade")
     apply.add_argument("--variante",choices=["claro","oscuro"],default="oscuro")
     apply.add_argument("--confirmar",action="store_true",required=True)
+    ghostty=sub.add_parser("aplicar-ghostty",help="Aplica la paleta AyusOS sin cambiar Plasma.")
+    ghostty.add_argument("--confirmar",action="store_true",required=True)
     icons=sub.add_parser("actualizar-iconos",help="Actualiza el tema AyusOS activo sin cambiar preferencias.")
     icons.add_argument("--confirmar",action="store_true",required=True)
     restore=sub.add_parser("restaurar",help="Restaura la copia anterior.")
@@ -34,6 +36,8 @@ def main():
         elif args.action=="aplicar":
             print(b.apply(theme=not args.sin_tema,wallpaper=not args.sin_fondo,panel=args.panel,
                   slug=args.fondo,variant=args.variante,ghostty=args.ghostty))
+        elif args.action=="aplicar-ghostty":
+            print(b.apply_ghostty())
         elif args.action=="actualizar-iconos":
             print(b.update_icons())
         elif args.action=="restaurar":

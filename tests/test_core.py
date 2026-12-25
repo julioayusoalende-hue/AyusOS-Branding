@@ -175,12 +175,94 @@ class CoreTests(unittest.TestCase):
         self.app.restore();self.assert_original()
     def test_ghostty_keeps_existing_personal_config(self):
         p=self.cfg/"ghostty";p.mkdir()
-        (p/"config").write_text("theme = personal\n")
+        original=b"theme = personal\nfont-size = 13\n# conservar\n"
+        (p/"config").write_bytes(original)
         result=self.apply(theme=False,wallpaper=False,ghostty=True)
-        self.assertEqual((p/"config").read_text(),"theme = personal\n")
+        self.assertTrue((p/"config").read_bytes().startswith(original))
+        self.assertIn(b"config-file = themes/AyusOSBranding", (p/"config").read_bytes())
         self.assertTrue((p/"themes/AyusOSBranding").is_file())
-        self.assertIn("disponible",result)
+        self.assertIn("aplicada",result)
         self.assertEqual(self.session.stops,0)
+        self.app.restore()
+        self.assertEqual((p/"config").read_bytes(),original)
+        self.assertEqual(self.session.stops,0)
+
+    def test_ghostty_uses_existing_latest_file_and_keeps_later_edits(self):
+        p=self.cfg/"ghostty";p.mkdir()
+        modern=b"font-size = 12\n"
+        legacy=b"font-size = 15\r\nbackground = ffffff"
+        (p/"config.ghostty").write_bytes(modern)
+        (p/"config").write_bytes(legacy)
+        self.app.apply_ghostty()
+        self.assertEqual((p/"config.ghostty").read_bytes(),modern)
+        current=(p/"config").read_bytes()
+        self.assertTrue(current.startswith(legacy+b"\r\n"))
+        self.assertIn(b"config-file = themes/AyusOSBranding\r\n",current)
+        (p/"config").write_bytes(current+b"window-padding-x = 9\r\n")
+        self.app.restore()
+        self.assertEqual((p/"config.ghostty").read_bytes(),modern)
+        self.assertIn(b"window-padding-x = 9", (p/"config").read_bytes())
+        self.assertNotIn(b"BEGIN AyusOS Branding", (p/"config").read_bytes())
+
+    def test_ghostty_new_file_removed_on_restore(self):
+        self.app.apply_ghostty()
+        target=self.cfg/"ghostty/config"
+        self.assertTrue(target.is_file())
+        self.app.restore()
+        self.assertFalse(target.exists())
+
+    def test_ghostty_modern_only_file(self):
+        p=self.cfg/"ghostty";p.mkdir()
+        original=b"font-size = 13\n"
+        (p/"config.ghostty").write_bytes(original)
+        self.app.apply_ghostty()
+        self.assertFalse((p/"config").exists())
+        self.assertIn(b"config-file", (p/"config.ghostty").read_bytes())
+        self.app.restore()
+        self.assertEqual((p/"config.ghostty").read_bytes(),original)
+
+    def test_combined_ghostty_and_plasma_restoration(self):
+        p=self.cfg/"ghostty";p.mkdir()
+        (p/"config").write_text("background = ffffff\n")
+        self.apply(panel=True,ghostty=True)
+        self.assertIn("ghostty/config",self.app.journal()[0])
+        self.assertIn(b"AyusOSBranding", (p/"config").read_bytes())
+        self.app.restore()
+        self.assert_original()
+        self.assertEqual((p/"config").read_text(),"background = ffffff\n")
+
+    def test_add_ghostty_to_active_branding_preserves_original_journal(self):
+        self.apply(panel=True)
+        before,after,status=self.app.journal()
+        stops=self.session.stops
+        self.app.apply_ghostty()
+        saved=self.app.journal()
+        self.assertEqual({k:saved[0][k] for k in before},before)
+        self.assertEqual({k:saved[1][k] for k in after},after)
+        self.assertEqual(self.session.stops,stops)
+        self.app.apply_ghostty()
+        self.assertEqual(self.app.journal(),saved)
+        self.app.restore()
+        self.assert_original()
+        self.assertFalse((self.cfg/"ghostty/config").exists())
+
+    def test_ghostty_modified_managed_block_is_conflict(self):
+        self.app.apply_ghostty()
+        p=self.cfg/"ghostty/config"
+        altered=p.read_bytes().replace(b"themes/AyusOSBranding",b"themes/Personal")
+        p.write_bytes(altered)
+        with self.assertRaises(Conflict):self.app.restore()
+        self.assertEqual(p.read_bytes(),altered)
+        self.assertIsNotNone(self.app.journal())
+
+    def test_ghostty_symlink_directory_rejected(self):
+        elsewhere=self.home/"elsewhere";elsewhere.mkdir()
+        (elsewhere/"config").write_text("font-size = 16\n")
+        (self.cfg/"ghostty").symlink_to(elsewhere,target_is_directory=True)
+        with self.assertRaises(BrandingError):self.app.apply_ghostty()
+        self.assertEqual((elsewhere/"config").read_text(),"font-size = 16\n")
+        self.assertIsNone(self.app.journal())
+
     def test_state_conflict_preserves_later_setting(self):
         self.apply()
         p=self.cfg/"kdeglobals"

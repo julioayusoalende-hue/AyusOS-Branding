@@ -22,7 +22,11 @@ SCHEME = "AyusOSBranding"
 LAYOUT = "plasma-org.kde.plasma.desktop-appletsrc"
 SHELL = "plasmashellrc"
 STYLE_FILES = ("kdeglobals", "kwinrc", "breezerc", "kcminputrc", "plasmarc")
-FILES = frozenset((*STYLE_FILES, LAYOUT, SHELL))
+GHOSTTY_CONFIGS = ("ghostty/config.ghostty", "ghostty/config")
+FILES = frozenset((*STYLE_FILES, LAYOUT, SHELL, *GHOSTTY_CONFIGS))
+GHOSTTY_BEGIN = b"# BEGIN AyusOS Branding palette"
+GHOSTTY_END = b"# END AyusOS Branding palette"
+GHOSTTY_INCLUDE = b"config-file = themes/AyusOSBranding"
 UNIT = "plasma-plasmashell.service"
 MAX = 16 * 1024 * 1024
 FONT = "Noto Sans,11,-1,5,50,0,0,0,0,0"
@@ -151,6 +155,47 @@ def restore_merge(before, after, now):
     if before is None and not any(current.groups.values()):
         return None
     return current.to_bytes()
+
+
+def ghostty_append(before):
+    """Add only a managed include after existing settings and includes."""
+    raw = before or b""
+    try:
+        raw.decode("utf-8", "strict")
+    except UnicodeError as exc:
+        raise BrandingError("Configuración Ghostty no UTF-8.") from exc
+    if b"\x00" in raw or GHOSTTY_BEGIN in raw or GHOSTTY_END in raw:
+        raise BrandingError("Configuración Ghostty no válida o bloque AyusOS ajeno a la copia.")
+    newline = b"\r\n" if b"\r\n" in raw and raw.count(b"\n")==raw.count(b"\r\n") else b"\n"
+    sep = newline if raw and not raw.endswith(b"\n") else b""
+    return raw + sep + newline.join((GHOSTTY_BEGIN, GHOSTTY_INCLUDE, GHOSTTY_END, b""))
+
+
+def ghostty_restore(before, after, now):
+    """Remove only our exact managed block, preserving edits made elsewhere."""
+    if now == after:
+        return before
+    if now == before:
+        return now
+    if now is None:
+        # The user removed their file after applying the palette.
+        return None
+    original = before or b""
+    if after != ghostty_append(before):
+        raise Conflict("Copia Ghostty no válida.")
+    # Use the include block itself, without the separator for a no-EOL
+    # original. Keep any unrelated new lines rather than deleting them.
+    block = after[len(original):]
+    if original and not original.endswith(b"\n"):
+        block = block.lstrip(b"\r\n")
+    if now.count(block) == 1 and now.count(GHOSTTY_BEGIN) == 1 and now.count(GHOSTTY_END) == 1:
+        result = now.replace(block, b"", 1)
+        if before is None and not result:
+            return None
+        return result
+    if GHOSTTY_BEGIN not in now and GHOSTTY_END not in now and GHOSTTY_INCLUDE not in now:
+        return now
+    raise Conflict("Se modificó el bloque Ghostty de AyusOS después de aplicarlo.")
 
 
 def safe_dir(path, home, create=True):
@@ -314,6 +359,17 @@ class Session:
         if not self.active():
             raise BrandingError("No se pudo comprobar el reinicio de Plasma.")
 
+    def reload_ghostty(self):
+        unit = "app-com.mitchellh.ghostty.service"
+        try:
+            if subprocess.run(["/usr/bin/systemctl","--user","is-active","--quiet",unit],
+                              capture_output=True,timeout=5).returncode == 0:
+                self.run("/usr/bin/systemctl","--user","reload",unit,timeout=10)
+                return True
+        except (OSError,subprocess.SubprocessError):
+            pass
+        return False
+
     def refresh(self):
         # Best effort only. Some applications cache their palette until next login.
         if Path("/usr/bin/qdbus6").is_file():
@@ -358,13 +414,19 @@ class Branding:
 
     def capture(self, names):
         self.ensure(self.config)
-        return {n: read_regular(self.config/n) for n in sorted(names)}
+        result={}
+        for n in sorted(names):
+            if n not in FILES:raise BrandingError("Archivo fuera del alcance permitido.")
+            self.ensure((self.config/n).parent,False)
+            result[n]=read_regular(self.config/n)
+        return result
 
     def write_configs(self, values):
         self.ensure(self.config)
         if not values.keys() <= FILES:
             raise BrandingError("Archivo fuera del alcance permitido.")
         for n,v in values.items():
+            self.ensure((self.config/n).parent,v is not None)
             atomic(self.config/n,v)
 
     def asset(self, name):
@@ -486,7 +548,7 @@ class Branding:
             self.install(self.data/"color-schemes"/(SCHEME+".colors"),palette)
             self.install_icon_assets()
             base=self.data/"plasma/look-and-feel"/THEME
-            self.install(base/"metadata.json",jsonbytes({"KPackageStructure":"Plasma/LookAndFeel","KPlugin":{"Id":THEME,"Name":"AyusOS Branding","Description":"Identidad visual de AyusOS para Plasma 6","Authors":[{"Name":"AyusOS"}],"License":"GPL-3.0-or-later","Version":"0.1.3"}}))
+            self.install(base/"metadata.json",jsonbytes({"KPackageStructure":"Plasma/LookAndFeel","KPlugin":{"Id":THEME,"Name":"AyusOS Branding","Description":"Identidad visual de AyusOS para Plasma 6","Authors":[{"Name":"AyusOS"}],"License":"GPL-3.0-or-later","Version":"0.1.4"}}))
             self.install(base/"contents/colors",palette)
             defaults=self.asset("upstream-defaults").decode().replace("AyusOSRolling","AyusOSBranding").replace("Theme=AyusOS\n","Theme=AyusOSBranding\n")
             # Leave wallpaper and cursors to explicit selections; never run upstream layout scripts.
@@ -502,12 +564,68 @@ class Branding:
                 self.install(package/"contents"/folder/(DIMENSIONS[slug]+".jpg"),self.asset("wallpapers/"+slug+"-"+which+".jpg"))
             image=(package/"contents"/("images_dark" if variant=="oscuro" else "images")/(DIMENSIONS[slug]+".jpg")).as_uri()
         if ghostty:
-            # Only install the named palette, never replace terminal preferences.
+            # The fixed palette contains colors only; activation is journaled separately.
             self.install(self.config/"ghostty/themes/AyusOSBranding",self.asset("ghostty-AyusOS"))
         return image
 
+    def ghostty_config_name(self):
+        # Ghostty loads config.ghostty and then legacy config, if both exist.
+        # Use the later existing file; a new legacy config works across versions.
+        values=self.capture(GHOSTTY_CONFIGS)
+        if values["ghostty/config"] is not None:return "ghostty/config"
+        if values["ghostty/config.ghostty"] is not None:return "ghostty/config.ghostty"
+        return "ghostty/config"
+
+    def ghostty_feedback(self):
+        reload_fn=getattr(self.session,"reload_ghostty",None)
+        if reload_fn and reload_fn():
+            return "Ghostty recargado sin cerrar terminales."
+        return "La paleta se aplicará al abrir Ghostty; si está abierto, pulsa Ctrl+Mayús+, para recargar."
+
+    def apply_ghostty(self):
+        """Apply Ghostty alone, also extending an already active Plasma journal."""
+        self.session.compatible()
+        with self.lock():
+            raw=read_regular(self.state/"active.json",limit=MAX*4)
+            record=unpack_record(raw)
+            if record and record[2]!="applied":
+                raise BrandingError("Hay una operación interrumpida; restaura primero la copia.")
+            before,after=({},{}) if record is None else (dict(record[0]),dict(record[1]))
+            name=self.ghostty_config_name()
+            tracked=set(before)&set(GHOSTTY_CONFIGS)
+            if tracked:
+                if tracked!={name}:
+                    raise Conflict("Cambió el archivo activo de Ghostty; restaura primero la apariencia.")
+                now=self.capture((name,))[name]
+                if now!=after[name]:
+                    original=before[name] or b""
+                    block=after[name][len(original):]
+                    if original and not original.endswith(b"\n"):block=block.lstrip(b"\r\n")
+                    if now is None or now.count(block)!=1 or now.count(GHOSTTY_BEGIN)!=1 or now.count(GHOSTTY_END)!=1:
+                        raise Conflict("Cambió el bloque de Ghostty; restaura antes de volver a aplicarlo.")
+                self.install(self.config/"ghostty/themes/AyusOSBranding",self.asset("ghostty-AyusOS"))
+                return "Paleta AyusOS aplicada. "+self.ghostty_feedback()
+            now=self.capture((name,))[name]
+            proposed=ghostty_append(now)
+            self.install(self.config/"ghostty/themes/AyusOSBranding",self.asset("ghostty-AyusOS"))
+            before[name],after[name]=now,proposed
+            atomic(self.state/"active.json",pack_record(before,after))
+            try:
+                # Reject concurrent edits between capture and write.
+                if self.capture((name,))[name]!=now:
+                    raise Conflict("Ghostty cambió durante la operación.")
+                self.write_configs({name:proposed})
+                atomic(self.state/"active.json",pack_record(before,after,"applied"))
+            except Exception:
+                current=self.capture((name,))[name]
+                if current==proposed:self.write_configs({name:now})
+                # Preserve the prior Plasma backup, if any.
+                atomic(self.state/"active.json",raw)
+                raise
+            return "Paleta AyusOS aplicada. "+self.ghostty_feedback()
+
     def prepare(self, before, theme, wallpaper, panel, image, cursor=False, fonts=False):
-        docs={n:Config(value) for n,value in before.items()}
+        docs={n:Config(value) for n,value in before.items() if n not in GHOSTTY_CONFIGS}
         if theme:
             glob=docs["kdeglobals"]
             # Apply the complete palette as individual appearance settings.
@@ -577,11 +695,15 @@ class Branding:
         # Do not create empty files or rewrite unchanged documents.
         for n,d in docs.items():
             if d.groups==Config(before[n]).groups: result[n]=before[n]
+        for n,value in before.items():
+            if n in GHOSTTY_CONFIGS:result[n]=ghostty_append(value)
         return result
 
     def apply(self, *, theme=True, wallpaper=True, panel=False, slug="cumbre-de-jade", variant="oscuro", ghostty=False):
         if slug not in COLLECTION or variant not in {"claro","oscuro"} or not any((theme,wallpaper,panel,ghostty)):
             raise BrandingError("Selección no válida.")
+        if ghostty and not any((theme,wallpaper,panel)):
+            return self.apply_ghostty()
         self.session.compatible(theme=theme)
         with self.lock():
             if self.journal() is not None:
@@ -591,8 +713,8 @@ class Branding:
             # Make available only named resources; no system directories or existing custom resources overwritten.
             image=self.install_assets(theme,wallpaper,slug,variant,ghostty)
             names=(set(STYLE_FILES) if theme else set())|({LAYOUT} if wallpaper or panel else set())|({SHELL} if panel else set())
-            if not names:
-                return "Tema de Ghostty disponible en su selector; no se cambió su configuración."
+            if ghostty:
+                names.add(self.ghostty_config_name())
             cursor=Path("/usr/share/icons/capitaine/cursors").is_dir()
             fonts=Path("/usr/share/fonts/noto").is_dir()
             self.prepare(self.capture(names),theme,wallpaper,panel,image,cursor,fonts)
@@ -624,7 +746,9 @@ class Branding:
                     raise BrandingError("Operación interrumpida. Se conservó la copia para recuperar Plasma.")
                 raise
             self.session.refresh()
-            return "Aspecto AyusOS aplicado. Algunas ventanas se actualizarán al cerrar y volver a iniciar sesión."
+            message="Aspecto AyusOS aplicado. Algunas ventanas se actualizarán al cerrar y volver a iniciar sesión."
+            if ghostty:message+=" "+self.ghostty_feedback()
+            return message
 
     def restore(self, exact=False):
         self.session.compatible(restoring=True)
@@ -632,24 +756,26 @@ class Branding:
             record=self.journal()
             if record is None: raise BrandingError("No existe una copia anterior.")
             before,after,status=record
+            plasma=any(k not in GHOSTTY_CONFIGS for k in before)
+            ghostty=any(k in GHOSTTY_CONFIGS for k in before)
             stopped=False
             current=None
             writing=False
             restored=False
             try:
-                if self.session.active():
+                if plasma and self.session.active():
                     self.session.stop();stopped=True
                 current=self.capture(before.keys())
-                target=before if exact else {k:restore_merge(before[k],after[k],current[k]) for k in before}
+                target=before if exact else {k:(ghostty_restore if k in GHOSTTY_CONFIGS else restore_merge)(before[k],after[k],current[k]) for k in before}
                 # Save the post-branding config before any recovery, even exact restore.
                 atomic(self.state/("restore-"+str(time.time_ns())+".json"),pack_record(current,target))
                 writing=True
                 self.write_configs(target)
                 restored=True
-                self.session.start();stopped=False
+                if plasma:self.session.start();stopped=False
                 atomic(self.state/"active.json",None)
             except Conflict:
-                if stopped or not self.session.active(): self.session.start()
+                if plasma and (stopped or not self.session.active()): self.session.start()
                 raise
             except Exception as error:
                 if restored:
@@ -661,13 +787,15 @@ class Branding:
                     raise BrandingError("La apariencia anterior está escrita, pero no se pudo confirmar el reinicio de Plasma. Se conservó la copia para reintentar. "+detail) from error
                 try:
                     if writing and current is not None:
-                        if self.session.active(): self.session.stop();stopped=True
+                        if plasma and self.session.active(): self.session.stop();stopped=True
                         self.write_configs(current)
-                    if stopped or not self.session.active(): self.session.start()
+                    if plasma and (stopped or not self.session.active()): self.session.start()
                 except Exception as backup_error:
                     detail=getattr(backup_error,"stderr",None) or str(backup_error)
                     detail=" ".join(str(detail).split())[:400]
                     raise BrandingError("No se pudo completar la recuperación. Se conservó la copia anterior. "+detail) from backup_error
                 raise
-            self.session.refresh()
-            return "Se recuperó la apariencia anterior. Los recursos de AyusOS quedan disponibles sin estar activos."
+            if plasma:self.session.refresh()
+            message="Se recuperó la apariencia anterior. Los recursos de AyusOS quedan disponibles sin estar activos."
+            if ghostty:message+=" "+self.ghostty_feedback()
+            return message

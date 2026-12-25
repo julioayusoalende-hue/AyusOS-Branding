@@ -1,7 +1,7 @@
 name: Pruebas y paquete experimental
 on:
   push:
-    branches: [main, feature/persistent-palette, feature/teal-folder-dolphin]
+    branches: [main, feature/persistent-palette, feature/teal-folder-dolphin, feature/ghostty-auto-palette]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -15,7 +15,7 @@ jobs:
       - name: Dependencias de laboratorio Arch
         run: |
           sed -i '/^\[options\]/a DisableSandboxNetwork' /etc/pacman.conf
-          pacman -Syu --noconfirm --needed git python pyside6 python-build python-installer python-setuptools python-wheel plasma-workspace papirus-icon-theme noto-fonts
+          pacman -Syu --noconfirm --needed git python pyside6 python-build python-installer python-setuptools python-wheel plasma-workspace papirus-icon-theme noto-fonts ghostty
       - uses: actions/checkout@v4
       - name: Preparar entorno desechable no privilegiado
         run: |
@@ -28,6 +28,7 @@ jobs:
           cd /tmp/ayusos-branding-build
           runuser -u ayus-test -- python tools/fetch_assets.py
           runuser -u ayus-test -- makepkg --noconfirm --cleanbuild --force
+          runuser -u ayus-test -- python tests/ghostty_live_config.py
       - name: Verificar el paquete experimental
         run: |
           cd /tmp/ayusos-branding-build
