@@ -94,6 +94,13 @@ else
   arch-chroot "$guest" cat /etc/os-release | tee "$results/os-release-before"
   grep -E '^ID="?'"$distro"'"?$' "$results/os-release-before"
   arch-chroot "$guest" pacman-conf --repo-list | tee "$results/guest-repositories"
+  # The official Manjaro ISO is on stable; refresh its disposable guest mirrorlist
+  # using the distro's own tool after the default entry returned 404.
+  if [[ "$distro" == manjaro ]]; then
+    arch-chroot "$guest" pacman-mirrors --get-branch | tee "$results/manjaro-branch"
+    grep -Fxq stable "$results/manjaro-branch"
+    arch-chroot "$guest" pacman-mirrors --fasttrack 5
+  fi
   # Install prerequisites from the derivative's own verified repositories.
   arch-chroot "$guest" pacman -Syu --noconfirm --needed "$kernel" mkinitcpio pyside6 papirus-icon-theme sddm xorg-server mesa noto-fonts python curl konsole
   # Live roots may not retain /boot images. Reinstall their own kernel.
