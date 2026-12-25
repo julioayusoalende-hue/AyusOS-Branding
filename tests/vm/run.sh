@@ -101,6 +101,22 @@ else
     grep -Fxq stable "$results/manjaro-branch"
     arch-chroot "$guest" pacman-mirrors --fasttrack 5
   fi
+  # A live image creates its keyring and mirror lists during boot. Initialize
+  # only from the official keyring files contained in the verified image.
+  if [[ "$distro" == cachyos || "$distro" == endeavouros ]]; then
+    arch-chroot "$guest" ls /usr/share/pacman/keyrings
+    arch-chroot "$guest" pacman-key --init
+    arch-chroot "$guest" pacman-key --populate archlinux "$distro"
+  fi
+  if [[ "$distro" == endeavouros ]]; then
+    mkdir -p "$guest/opt/ayusos-vm-lab"
+    arch-chroot "$guest" timeout 180 rate-mirrors --save /opt/ayusos-vm-lab/arch-mirrorlist --disable-comments-in-file arch --max-delay=21600
+    arch-chroot "$guest" timeout 180 rate-mirrors --save /opt/ayusos-vm-lab/eos-mirrorlist --disable-comments-in-file endeavouros
+    grep -Eq '^Server[[:space:]]*=' "$guest/opt/ayusos-vm-lab/arch-mirrorlist"
+    grep -Eq '^Server[[:space:]]*=' "$guest/opt/ayusos-vm-lab/eos-mirrorlist"
+    install -m644 "$guest/opt/ayusos-vm-lab/arch-mirrorlist" "$guest/etc/pacman.d/mirrorlist"
+    install -m644 "$guest/opt/ayusos-vm-lab/eos-mirrorlist" "$guest/etc/pacman.d/endeavouros-mirrorlist"
+  fi
   # Install prerequisites from the derivative's own verified repositories.
   arch-chroot "$guest" pacman -Syu --noconfirm --needed "$kernel" mkinitcpio pyside6 papirus-icon-theme sddm xorg-server mesa noto-fonts python curl konsole
   # Live roots may not retain /boot images. Reinstall their own kernel.
