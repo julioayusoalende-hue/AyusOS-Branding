@@ -365,13 +365,36 @@ class Branding:
             raise BrandingError("Recurso visual alterado o dañado: "+name)
         return value
 
+    def asset_index(self):
+        """Keep a private ledger of resource bytes installed by Branding."""
+        self.ensure(self.state)
+        raw=read_regular(self.state/"assets.json",limit=1024*1024)
+        if raw is None:return {}
+        try:
+            values=json.loads(raw)
+            if (not isinstance(values,dict) or len(values)>2048
+                or any(not isinstance(k,str) or not isinstance(v,str)
+                       or not re.fullmatch(r"[a-f0-9]{64}",v) for k,v in values.items())):
+                raise ValueError("invalid ledger")
+            return values
+        except (ValueError,TypeError) as err:
+            raise BrandingError("Registro de recursos no válido; se conservarán tus archivos.") from err
+
     def install(self, path, content):
         self.ensure(path.parent)
+        relative=path.relative_to(self.home).as_posix()
+        ledger=self.asset_index()
         old=read_regular(path)
-        if old is not None and old!=content:
+        # Exact previously installed bytes may be replaced by a newer reviewed
+        # resource. Never override an unknown or personally edited resource.
+        if old is not None and old!=content and ledger.get(relative)!=digest(old):
             raise BrandingError("Ya existe un recurso personal diferente: "+path.name)
-        if old is None:
+        if old!=content:
             atomic(path,content)
+        new=digest(content)
+        if ledger.get(relative)!=new:
+            ledger[relative]=new
+            atomic(self.state/"assets.json",jsonbytes(ledger))
 
     def install_assets(self, theme, wallpaper, slug, variant, ghostty):
         self.ensure(self.data)
@@ -453,7 +476,22 @@ class Branding:
             if panel:
                 panels=[g for g in bases if desk.vals(g).get("plugin")=="org.kde.panel"]
                 if not panels: raise BrandingError("No se encontró un panel Plasma compatible.")
+                # Select at most one main panel on each identified screen.
+                # Moving all panels to the same edge would make them overlap.
+                per_screen={}
                 for g in panels:
+                    screen=desk.vals(g).get("lastScreen","")
+                    if screen.isdecimal():
+                        per_screen.setdefault(screen,[]).append(g)
+                if not per_screen:
+                    raise BrandingError("No se pudo identificar la pantalla de los paneles.")
+                primary=[]
+                for groups in per_screen.values():
+                    # Prefer an existing bottom panel; never move another panel
+                    # to an already occupied edge. Leave extra panels untouched.
+                    chosen=min(groups,key=lambda g:(desk.vals(g).get("location")!="4",int(g.split("][")[1])))
+                    primary.append(chosen)
+                for g in primary:
                     # Preserve every widget, launcher, activity and screen association.
                     desk.change(g,{"location":"4","formfactor":"2"})
                     ident=g.split("][")[1]

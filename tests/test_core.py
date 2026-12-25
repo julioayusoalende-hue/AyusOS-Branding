@@ -208,6 +208,52 @@ class CoreTests(unittest.TestCase):
         with self.app.lock():
             with self.assertRaises(BrandingError): self.apply()
         self.assert_original()
+    def test_multi_panel_and_screen_preservation(self):
+        layout=LAYOUT_BYTES+b"""
+[Containments][12]
+plugin=org.kde.panel
+location=4
+formfactor=2
+lastScreen=1
+[Containments][15]
+plugin=org.kde.panel
+location=3
+formfactor=3
+lastScreen=2
+"""
+        (self.cfg/LAYOUT).write_bytes(layout)
+        self.apply(theme=False,wallpaper=False,panel=True)
+        changed=Config(self.raw(LAYOUT))
+        self.assertEqual(changed.vals("Containments][7")["location"],"3")
+        self.assertEqual(changed.vals("Containments][12")["location"],"4")
+        self.assertEqual(changed.vals("Containments][15")["location"],"4")
+        self.assertEqual(changed.vals("Containments][15")["lastScreen"],"2")
+        self.assertEqual(changed.vals("Containments][7][General")["AppletOrder"],"8;9")
+        shell=Config(self.raw(SHELL))
+        self.assertEqual(shell.vals("PlasmaViews][Panel 7][Defaults")["thickness"],"35")
+        self.assertEqual(shell.vals("PlasmaViews][Panel 12][Defaults")["thickness"],"44")
+        self.assertEqual(shell.vals("PlasmaViews][Panel 15][Defaults")["thickness"],"44")
+        self.app.restore()
+        self.assertEqual(self.raw(LAYOUT),layout)
+        self.assertEqual(self.raw(SHELL),SHELL_BYTES)
+    def test_unidentified_panel_screen_refuses(self):
+        (self.cfg/LAYOUT).write_bytes(LAYOUT_BYTES.replace(b"lastScreen=1",b"lastScreen=-1"))
+        with self.assertRaises(BrandingError): self.apply(theme=False,wallpaper=False,panel=True)
+        self.assertEqual(self.session.stops,0)
+    def test_asset_upgrade_preserves_user_modification(self):
+        target=self.app.data/"icons/AyusOSBranding/a.svg"
+        self.app.install(target,b"version1")
+        self.app.install(target,b"version2")
+        self.assertEqual(target.read_bytes(),b"version2")
+        target.write_bytes(b"personal")
+        with self.assertRaises(BrandingError): self.app.install(target,b"version3")
+        self.assertEqual(target.read_bytes(),b"personal")
+    def test_corrupted_asset_ledger_refuses_overwrite(self):
+        target=self.app.data/"icons/AyusOSBranding/a.svg"
+        self.app.install(target,b"old")
+        (self.app.state/"assets.json").write_text("not json")
+        with self.assertRaises(BrandingError): self.app.install(target,b"new")
+        self.assertEqual(target.read_bytes(),b"old")
     def test_assets_manifest(self):
         manifest=json.loads((ASSETS/"manifest.json").read_text())
         self.assertEqual(sum(name.startswith("wallpapers/") for name in manifest),24)
