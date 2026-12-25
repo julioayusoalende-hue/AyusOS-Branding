@@ -1,0 +1,93 @@
+name: Publicar AyusOS Branding 0.1.3
+on:
+  push:
+    branches: [ci/publish-0.1.3]
+    paths: ['.github/workflows/publish-0.1.3.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-ayusos-branding-0.1.3
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: julioayusoalende-hue/AyusOS-Branding
+      TAG: v0.1.3
+      TARGET: 0f0fcb22361162e8cc0de23d3483c660be84ba71
+      PACKAGE: ayusos-branding-0.1.3-1-any.pkg.tar.zst
+      SOURCES: ayusos-branding-0.1.3-fuentes.tar.gz
+      PACKAGE_SHA: aefc76ed2dc5eb17e37cf79d14e9e090f93305f9f14478447a10e74941c9766e
+      SOURCES_SHA: 9b83fa378ffa30809d0c520e0debfba7799fa387b5c0a70b14878ca66f46ea5f
+    steps:
+      - name: Descargar solo el artefacto exacto validado
+        uses: actions/download-artifact@v4
+        with:
+          name: ayusos-branding-0.1.3-candidato
+          run-id: 51838099185
+          github-token: ${{ github.token }}
+          path: release-assets
+      - name: Verificar los tres archivos y publicar borrador
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 3
+          printf '%s  %s\n%s  %s\n' "$PACKAGE_SHA" "$PACKAGE" "$SOURCES_SHA" "$SOURCES" > /tmp/expected-sha
+          diff -u /tmp/expected-sha SHA256SUMS
+          sha256sum --strict -c SHA256SUMS
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "La release ya existe; no se modificará."
+            exit 1
+          fi
+          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "La etiqueta ya existe; no se sobrescribirá."
+            exit 1
+          fi
+          gh api "repos/$GH_REPO/commits/$TARGET" --jq .sha | grep -Fx "$TARGET"
+          cat > /tmp/release-notes.md <<'EOF'
+          Corrección estable de AyusOS Branding para KDE Plasma 6, en español.
+
+          - Carpetas normales y especiales, carpeta personal, carpetas abiertas y acceso a Dolphin ahora usan el verde teal de AyusOS de forma coherente.
+          - Nuevo botón **Actualizar iconos**, también disponible con `ayusos-branding actualizar-iconos --confirmar`: para quienes ya aplicaron la apariencia con 0.1.2, actualiza solamente los recursos del tema en la cuenta del usuario, conservando el fondo, el panel, las preferencias y la copia original. No hace falta restaurar ni volver a aplicar la apariencia.
+          - Respeta los recursos editados personalmente y no modifica los archivos del tema Papirus instalado por el sistema.
+
+          **Validación del paquete exacto**
+          - 33 pruebas automatizadas y recursos originales verificados.
+          - Migración real desde el código de la 0.1.2 publicada en una VM Arch con KDE Plasma 6: configuración y copia anterior idénticas, siete nombres de icono renderizados en tres tamaños, Dolphin real, persistencia tras dos reinicios y restauración conservando panel secundario.
+          - Reconstrucción desde fuentes completas y contenido instalado idéntico al binario probado.
+          - La base 0.1.2 fue probada también en CachyOS, Manjaro y EndeavourOS con Plasma 6 Wayland; esta corrección se ha validado específicamente en Arch.
+
+          **Instalación y actualización**
+          Descarga el paquete y SHA256SUMS; comprueba el SHA-256 antes de instalar con el gestor de paquetes local o `sudo pacman -U ./ayusos-branding-0.1.3-1-any.pkg.tar.zst`. No desactives la política de firmas de tu distribución. El paquete local no tiene firma independiente; SHA-256 verifica integridad, no autenticidad criptográfica del distribuidor.
+
+          Si ya usas el aspecto AyusOS, abre la aplicación y pulsa **Actualizar iconos**. Cierra y vuelve a iniciar sesión para renovar los iconos que KDE tenga en caché. Si es tu primera instalación, pulsa Aplicar aspecto AyusOS normalmente.
+
+          [Pruebas automatizadas](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51836548510) · [Prueba real de migración, iconos y restauración](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51837416739) · [Documentación](https://github.com/julioayusoalende-hue/AyusOS-Branding)
+          EOF
+          gh release create "$TAG" "$PACKAGE" "$SOURCES" SHA256SUMS --target "$TARGET" --title "AyusOS Branding 0.1.3" --notes-file /tmp/release-notes.md --draft
+          gh release view "$TAG" --json isDraft,tagName,targetCommitish,assets | jq -e --arg target "$TARGET" '.isDraft and .tagName=="v0.1.3" and .targetCommitish==$target and (.assets | length)==3'
+          mkdir ../draft-verify
+          gh release download "$TAG" --dir ../draft-verify --pattern '*'
+          for f in "$PACKAGE" "$SOURCES" SHA256SUMS; do
+            cmp "$f" "../draft-verify/$f"
+          done
+          echo DRAFT_ASSETS_IDENTICAL
+          gh release edit "$TAG" --draft=false --latest
+      - name: Verificar publicación y descargas públicas
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --json isDraft,isPrerelease,tagName,assets,url | jq -e '.isDraft==false and .isPrerelease==false and .tagName=="v0.1.3" and (.assets|length)==3'
+          gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha | grep -Fx "$TARGET"
+          mkdir public-download
+          for f in "$PACKAGE" "$SOURCES" SHA256SUMS; do
+            curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 "https://github.com/$GH_REPO/releases/download/$TAG/$f" -o "public-download/$f"
+            cmp "release-assets/$f" "public-download/$f"
+          done
+          cd public-download
+          sha256sum --strict -c SHA256SUMS
+          sha256sum "$PACKAGE" "$SOURCES" SHA256SUMS
+          echo PUBLIC_RELEASE_ASSETS_IDENTICAL
