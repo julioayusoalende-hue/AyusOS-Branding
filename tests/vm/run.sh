@@ -10,6 +10,7 @@ printf '%s  %s\n' 43db0396edf427a6e9ae47a006ba50c67a546806044b37fe9fc52ff993e801
 guest=$(mktemp -d /tmp/branding-guest.XXXXXX)
 results="$rootdir/vm-results"
 mkdir -p "$results"
+exec > >(tee "$results/setup.log") 2>&1
 disk=/tmp/branding-guest.raw
 qmp=/tmp/branding-guest.qmp
 cleanup() {
@@ -28,8 +29,10 @@ test -f "$guest/usr/bin/pacman"
 # Keep the signed repository policies; remove only CI-specific unrecognized directive in guest.
 sed -i '/^DisableSandboxNetwork$/d' "$guest/etc/pacman.conf"
 arch-chroot "$guest" pacman --version
-install -m644 "$package" "$guest/tmp/ayusos-branding.pkg.tar.zst"
-arch-chroot "$guest" pacman -U --noconfirm /tmp/ayusos-branding.pkg.tar.zst
+install -Dm644 "$package" "$guest/opt/ayusos-vm-lab/ayusos-branding.pkg.tar.zst"
+# arch-chroot temporarily mounts a fresh tmpfs over /tmp; keep payload under /opt.
+arch-chroot "$guest" test -r /opt/ayusos-vm-lab/ayusos-branding.pkg.tar.zst
+arch-chroot "$guest" pacman -U --noconfirm /opt/ayusos-vm-lab/ayusos-branding.pkg.tar.zst
 arch-chroot "$guest" pacman -Qkk ayusos-branding
 arch-chroot "$guest" useradd -m -G video,render,users -s /bin/bash lab
 # A disposable VM account, not any existing person's password.
@@ -60,13 +63,20 @@ Terminal=false
 EOF
 cp "$rootdir/tests/vm/guest.py" "$guest/opt/ayusos-vm-lab/guest.py"
 arch-chroot "$guest" chown -R lab:lab /home/lab
-arch-chroot "$guest" systemctl enable sddm systemd-networkd
-arch-chroot "$guest" systemctl set-default graphical.target
+systemctl --root="$guest" enable sddm systemd-networkd
+systemctl --root="$guest" set-default graphical.target
 sed -i 's/^MODULES=.*/MODULES=(virtio_pci virtio_blk virtio_net virtio_gpu)/' "$guest/etc/mkinitcpio.conf"
 sed -i 's/ autodetect / /g' "$guest/etc/mkinitcpio.conf"
 printf 'KEYMAP=us\n' >"$guest/etc/vconsole.conf"
 arch-chroot "$guest" mkinitcpio -P
-umount "$guest"
+# Terminate only the disposable guest keyring agent, not the host keyring.
+arch-chroot "$guest" gpgconf --homedir /etc/pacman.d/gnupg --kill all || true
+findmnt -R "$guest" || true
+# A simple bind mount should be the only remaining mount before imaging.
+if ! umount "$guest"; then
+  findmnt -R "$guest" || true
+  exit 1
+fi
 truncate -s 20G "$disk"
 mkfs.ext4 -F -d "$guest" "$disk"
 python "$rootdir/tests/vm/server.py" "$results" >"$results/server.log" 2>&1 &
