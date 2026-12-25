@@ -4,7 +4,7 @@
 
 Aplicación independiente en español para personalizar KDE Plasma 6 en Arch Linux y distribuciones derivadas. No instala AyusOS, no sustituye tu sistema operativo ni transforma sus repositorios. Aplica la apariencia de AyusOS Rolling conservando el trabajo y la configuración del sistema anfitrión.
 
-> **0.1.3 · versión estable, publicada el 25/12/2026.** Corrige los iconos azules de carpetas normales, carpeta personal y Dolphin. 33 pruebas automatizadas y una VM Arch con Plasma 6 Wayland confirman la migración desde la 0.1.2, los iconos teal en tres tamaños, dos reinicios y restauración conservando los ajustes. La base 0.1.2 también fue validada en CachyOS, Manjaro y EndeavourOS.
+> **0.1.4 · versión estable, publicada el 25/12/2026.** La opción de Ghostty activa automáticamente la paleta AyusOS y permite restaurar los ajustes previos. 41 pruebas y una VM Arch con Plasma 6 confirman aplicación, recarga sin cerrar terminales, persistencia tras reiniciar y restauración. Se mantienen las correcciones de iconos de 0.1.3. La base 0.1.2 también fue validada en CachyOS, Manjaro y EndeavourOS.
 
 ![Interfaz de AyusOS Branding](docs/preview.png)
 
@@ -13,7 +13,7 @@ Aplicación independiente en español para personalizar KDE Plasma 6 en Arch Lin
 - Colores y estilo Breeze de AyusOS, ventanas, fuentes Noto si están disponibles e iconos Papirus con detalles teal.
 - Doce parejas de fondos de Rolling en resolución original, con vista previa y variantes claras y oscuras.
 - Panel inferior flotante opcional, con grosor de AyusOS y menú con icono propio cuando se selecciona también el tema. Se mantienen los widgets, lanzadores, actividades y paneles secundarios.
-- Paleta de Ghostty: opción de activación automática y reversible en la próxima versión 0.1.4.
+- Paleta de Ghostty: activación automática y reversible, conservando las demás preferencias.
 - Copia previa y restauración: los cambios posteriores no relacionados se conservan; los conflictos se muestran antes de sustituir la copia exacta.
 
 La aplicación ajusta componentes visuales individuales. **No sustituye el tema global de la distribución** ni modifica sus valores de configuración predeterminados. La paleta conserva su propio acento teal y los colores originales; el recurso del tema visual queda disponible por separado. AyusOS Branding no cambia `/etc`, `/usr`, repositorios, paquetes, gestor de arranque, kernel, archivos personales ni identidad de la distribución al aplicar o restaurar.
@@ -30,21 +30,21 @@ Las cuatro distribuciones se han probado en máquinas virtuales con Wayland. Cac
 
 ## Descargar y probar
 
-La [versión estable 0.1.3](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/tag/v0.1.3) está disponible en GitHub Releases. Se ha comprobado que los tres archivos descargados públicamente son idénticos a los del candidato validado.
+La [versión estable 0.1.4](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/tag/v0.1.4) está disponible en GitHub Releases. Se ha comprobado que los tres archivos descargados públicamente son idénticos a los del candidato validado.
 
-- [Descargar paquete Arch 0.1.3-1](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/download/v0.1.3/ayusos-branding-0.1.3-1-any.pkg.tar.zst)
-- [Descargar fuentes completas](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/download/v0.1.3/ayusos-branding-0.1.3-fuentes.tar.gz)
-- [Descargar SHA256SUMS](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/download/v0.1.3/SHA256SUMS)
+- [Descargar paquete Arch 0.1.4-1](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/download/v0.1.4/ayusos-branding-0.1.4-1-any.pkg.tar.zst)
+- [Descargar fuentes completas](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/download/v0.1.4/ayusos-branding-0.1.4-fuentes.tar.gz)
+- [Descargar SHA256SUMS](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/download/v0.1.4/SHA256SUMS)
 
 1. Mantén tu distribución actualizada con su gestor de software habitual.
-2. Descarga el paquete y comprueba su SHA-256. Si descargaste los dos archivos y SHA256SUMS, ejecuta `sha256sum -c SHA256SUMS`. El paquete `ayusos-branding-0.1.3-1-any.pkg.tar.zst` debe coincidir con `aefc76ed2dc5eb17e37cf79d14e9e090f93305f9f14478447a10e74941c9766e`. No desactives la política de firmas de tu distribución para instalarlo.
+2. Descarga el paquete y comprueba su SHA-256. Si descargaste los dos archivos y SHA256SUMS, ejecuta `sha256sum -c SHA256SUMS`. El paquete `ayusos-branding-0.1.4-1-any.pkg.tar.zst` debe coincidir con `d4cdd5b532b80312ac58e08507d72f8407a302e0600df9c711ed40b0b00cb261`. No desactives la política de firmas de tu distribución para instalarlo.
 3. Acude al gestor de paquetes local de tu distribución o, desde el directorio de descarga, ejecuta:
 
 ```bash
-sudo pacman -U ./ayusos-branding-0.1.3-1-any.pkg.tar.zst
+sudo pacman -U ./ayusos-branding-0.1.4-1-any.pkg.tar.zst
 ```
 
-El paquete es local y no se distribuye mediante un repositorio firmado. La comprobación de SHA-256 confirma su integridad, no sustituye la firma del distribuidor. Después, abre **AyusOS Branding** desde el menú de aplicaciones. Si ya tienes el aspecto AyusOS aplicado desde 0.1.2, pulsa **Actualizar iconos** y cierra y vuelve a iniciar sesión; no necesitas restaurar ni volver a aplicar el aspecto. Si es tu primera instalación, selecciona solo los componentes que quieras, aplica y confirma. Para volver a tu configuración anterior, utiliza **Restaurar aspecto anterior**.
+El paquete es local y no se distribuye mediante un repositorio firmado. La comprobación de SHA-256 confirma su integridad, no sustituye la firma del distribuidor. Después, abre **AyusOS Branding** desde el menú de aplicaciones. Si ya tienes el aspecto AyusOS aplicado, pulsa **Aplicar Ghostty** para activar la paleta sin volver a aplicar Plasma. Si aún utilizas los iconos anteriores de 0.1.2, pulsa también **Actualizar iconos** y cierra y vuelve a iniciar sesión. Si es tu primera instalación, selecciona solo los componentes que quieras, aplica y confirma. Para volver a tu configuración anterior, utiliza **Restaurar aspecto anterior**.
 
 Para construir desde las fuentes completas:
 
@@ -54,7 +54,7 @@ makepkg
 
 Ejecuta `makepkg` como usuario, no como root. Si partes de un clon del repositorio en lugar del archivo de fuentes completo, ejecuta primero `python tools/fetch_assets.py`; recupera los archivos originales de una revisión fijada y comprueba su integridad. Instala las dependencias desde el gestor de software de tu propia distribución.
 
-### Paleta de Ghostty (candidato 0.1.4)
+### Paleta de Ghostty
 
 Marca la opción de Ghostty al aplicar la apariencia, o pulsa **Aplicar Ghostty** si ya tienes el aspecto de AyusOS aplicado. Se añade sólo una inclusión de la paleta AyusOS al archivo Ghostty activo, conservando las demás preferencias. Si Ghostty está administrado por su servicio de usuario y está abierto, se solicita una recarga sin cerrar terminales. De lo contrario puedes recargar con `Ctrl+Mayús+,`. **Restaurar aspecto anterior** retira el bloque propio y recupera la configuración previa, conservando cambios ajenos.
 
@@ -73,6 +73,17 @@ ayusos-branding restaurar --confirmar
 ```
 
 Usa `--exacta` únicamente si conoces la diferencia y deseas recuperar la copia completa de los archivos de apariencia afectados. No ejecutes estas operaciones como root.
+
+## Validación de 0.1.4
+
+| Prueba | Resultado |
+| --- | --- |
+| 41 pruebas, Ghostty real y restauración de la paleta | [Correcto](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51849631736) |
+| VM real Arch Plasma: aplicación gráfica, recarga sin cerrar, dos reinicios y restauración | [Correcto](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51850093665/artifacts/17872783978) |
+| Reconstrucción de fuentes completas y contenido instalado idéntico | [Correcto](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51852936827/artifacts/17875130694) |
+| Publicación y descarga pública verificada | [Correcto](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51853284560) |
+
+SHA-256 de las fuentes completas 0.1.4: `b55179e36f09fecb71fd5b1d718c01d87ecf5836682fbea523b8719387d4a52c`.
 
 ## Validación de 0.1.3
 
