@@ -32,6 +32,11 @@ jobs:
         run: |
           cd /tmp/ayusos-branding-build
           pacman -Qlp ayusos-branding-*.pkg.tar.zst
+          pacman -U --noconfirm ayusos-branding-*.pkg.tar.zst
+          runuser -u ayus-test -- /usr/bin/ayusos-branding --version
+          cd /tmp
+          runuser -u ayus-test -- python -I -c 'import sys,json; sys.path.insert(0,"/usr/lib/ayusos-branding"); from ayusos_branding.core import Branding,ASSETS; m=json.loads((ASSETS/"manifest.json").read_text()); assert len(m)==30 and all(Branding().asset(x) for x in m); print("PORTABLE_INSTALLED_ASSETS_PASS")'
+          cd /tmp/ayusos-branding-build
           mkdir -p /tmp/ayusos-branding-artifacts
           cp ayusos-branding-*.pkg.tar.zst /tmp/ayusos-branding-artifacts/
           sha256sum /tmp/ayusos-branding-artifacts/*.pkg.tar.zst

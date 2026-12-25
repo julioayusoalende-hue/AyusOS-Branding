@@ -1,0 +1,7 @@
+#!/usr/bin/python -I
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Launch using the distribution's own Python/PySide6 without a versioned site-packages path."""
+import sys
+sys.path.insert(0, "/usr/lib/ayusos-branding")
+from ayusos_branding.__main__ import main
+raise SystemExit(main())
