@@ -18,6 +18,10 @@ Aplicación independiente en español para personalizar KDE Plasma 6 en Arch Lin
 
 La aplicación ajusta componentes visuales individuales. **No sustituye el tema global de la distribución** ni modifica sus valores de configuración predeterminados. La paleta conserva su propio acento teal y los colores originales; el recurso del tema visual queda disponible por separado. AyusOS Branding no cambia `/etc`, `/usr`, repositorios, paquetes, gestor de arranque, kernel, archivos personales ni identidad de la distribución al aplicar o restaurar.
 
+### Corrección de iconos (candidato 0.1.3)
+
+Se añade una cobertura explícita de carpetas normales, carpeta personal, carpetas abiertas y el icono de Dolphin con la paleta teal. Si ya aplicaste AyusOS Branding, pulsa **Actualizar iconos** sin restaurar la apariencia: se conservan la configuración, los fondos, el panel y la copia original. Cierra y vuelve a iniciar sesión si las aplicaciones todavía muestran iconos en caché.
+
 ## Requisitos y compatibilidad
 
 KDE Plasma 6 en una sesión de usuario basada en Arch con el servicio de Plasma administrado por systemd en ejecución; Python 3.10 o posterior, PySide6 (paquete `pyside6`) y Papirus. El paquete utiliza el Python propio de cada distribución. Si no se cumplen los requisitos, permite contemplar la galería pero rechaza cambios para proteger la configuración.

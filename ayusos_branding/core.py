@@ -407,36 +407,86 @@ class Branding:
             ledger[relative]=new
             atomic(self.state/"assets.json",jsonbytes(ledger))
 
+    def install_icon_assets(self, papirus=None):
+        """Overlay only reviewed Papirus icon names in the user-owned theme."""
+        papirus=Path(papirus or "/usr/share/icons/Papirus").resolve()
+        icons=self.data/"icons"/ICON
+        entries={}
+        directories={}
+        def source(rel,name):
+            try:
+                resolved=(papirus/rel/(name+".svg")).resolve(strict=True)
+                if papirus not in resolved.parents or not resolved.is_file() or resolved.stat().st_size>512*1024:
+                    return None
+                value=resolved.read_bytes()
+                if b"<svg" not in value: return None
+                return value
+            except OSError:
+                return None
+        def put(rel,name,value,context):
+            if value is not None:
+                entries[icons/rel/(name+".svg")]=value
+                directories[rel]=context
+        def teal(value, colors):
+            if value is None:return None
+            # Recolour only the reviewed palette tokens, not arbitrary SVG
+            # properties, and retain emblem, outline, and other artwork.
+            for old,new in colors:
+                value=re.sub(re.escape(old),lambda _:new,value,flags=re.I)
+            return value
+        place_colors=((b"#4877b1",b"#12806a"),(b"#5294e2",b"#16a085"),(b"#1d344f",b"#0c4237"))
+        dolphin_colors=((b"#1f6394",b"#12806a"),(b"#127bdc",b"#16a085"))
+        for size in (16,22,24,32,48,64):
+            rel=f"{size}x{size}/places"
+            for alias,suffix in (("folder",""),("inode-directory",""),("folder-documents","-documents"),("folder-download","-download"),("folder-music","-music"),("folder-pictures","-pictures"),("folder-videos","-videos"),("folder-publicshare","-publicshare"),("folder-templates","-templates"),("user-desktop","-desktop"),("folder-open","-open"),("folder-remote","-remote")):
+                put(rel,alias,source(rel,"folder-teal"+suffix),"Places")
+            for alias in ("user-home","folder-visiting"):
+                put(rel,alias,teal(source(rel,alias),place_colors),"Places")
+            apprel=f"{size}x{size}/apps"
+            dolphin=teal(source(apprel,"org.kde.dolphin"),dolphin_colors)
+            for alias in ("org.kde.dolphin","dolphin"):
+                put(apprel,alias,dolphin,"Applications")
+        index="[Icon Theme]\nName=AyusOS Branding · Papirus Teal\nInherits=Papirus-Dark,Papirus,breeze-dark,hicolor\nFollowsColorScheme=true\nDirectories="+",".join(["128x128/apps",*directories])+"\n\n[128x128/apps]\nSize=128\nType=Scalable\nMinSize=16\nMaxSize=256\nContext=Applications\n"
+        for rel,context in directories.items():
+            index+=f"\n[{rel}]\nSize={rel.split('x')[0]}\nContext={context}\nType=Fixed\n"
+        entries[icons/"128x128/apps/ayusos-inicio.png"]=self.asset("ayusos-inicio.png")
+        entries[icons/"index.theme"]=index.encode()
+        # Check every existing resource before replacing any. Personal edits
+        # and files outside the existing ownership ledger remain untouched.
+        ledger=self.asset_index()
+        for path,content in entries.items():
+            self.ensure(path.parent)
+            old=read_regular(path)
+            if old is not None and old!=content and ledger.get(path.relative_to(self.home).as_posix())!=digest(old):
+                raise BrandingError("Ya existe un recurso personal diferente: "+path.name)
+        for path,content in entries.items(): self.install(path,content)
+
+    def can_update_icons(self):
+        record=self.journal()
+        if record is None or record[2]!="applied":return False
+        after=record[1].get("kdeglobals")
+        if after is None or Config(after).vals("Icons").get("Theme")!=ICON:return False
+        self.ensure(self.config,False)
+        current=read_regular(self.config/"kdeglobals")
+        return current is not None and Config(current).vals("Icons").get("Theme")==ICON
+
+    def update_icons(self):
+        """Update only owned icon assets; preserve the original restore journal."""
+        self.session.compatible(theme=True)
+        with self.lock():
+            if not self.can_update_icons():
+                raise BrandingError("El tema de iconos AyusOS Branding no está activo.")
+            self.install_icon_assets()
+        return "Iconos AyusOS actualizados. Cierra y vuelve a iniciar sesión para renovar los iconos que KDE tenga en caché."
+
     def install_assets(self, theme, wallpaper, slug, variant, ghostty):
         self.ensure(self.data)
         if theme:
             palette=self.asset("AyusOSRolling.colors").replace(b"ColorScheme=AyusOSRolling",b"ColorScheme=AyusOSBranding")
             self.install(self.data/"color-schemes"/(SCHEME+".colors"),palette)
-            icons=self.data/"icons"/ICON
-            # The Papirus theme already installed by the host supplies the teal
-            # artwork. Copy only fixed public icon entries, without changing Papirus.
-            places=[]
-            papirus=Path("/usr/share/icons/Papirus")
-            for size in (16,22,24,32,48,64):
-                rel=f"{size}x{size}/places"
-                for alias,suffix in (("folder",""),("folder-documents","-documents"),("folder-download","-download"),("folder-music","-music"),("folder-pictures","-pictures"),("folder-videos","-videos"),("folder-publicshare","-publicshare"),("folder-templates","-templates"),("user-desktop","-desktop")):
-                    source=papirus/rel/("folder-teal"+suffix+".svg")
-                    try:
-                        resolved=source.resolve(strict=True)
-                        if papirus not in resolved.parents or not resolved.is_file() or resolved.stat().st_size>512*1024:
-                            continue
-                        value=resolved.read_bytes()
-                    except OSError:
-                        continue
-                    self.install(icons/rel/(alias+".svg"),value)
-                    if rel not in places: places.append(rel)
-            index="[Icon Theme]\nName=AyusOS Branding · Papirus Teal\nInherits=Papirus-Dark,Papirus,breeze-dark,hicolor\nFollowsColorScheme=true\nDirectories="+",".join(["128x128/apps",*places])+"\n\n[128x128/apps]\nSize=128\nType=Scalable\nMinSize=16\nMaxSize=256\nContext=Applications\n"
-            for rel in places:
-                index+=f"\n[{rel}]\nSize={rel.split('x')[0]}\nContext=Places\nType=Fixed\n"
-            self.install(icons/"index.theme",index.encode())
-            self.install(icons/"128x128/apps/ayusos-inicio.png",self.asset("ayusos-inicio.png"))
+            self.install_icon_assets()
             base=self.data/"plasma/look-and-feel"/THEME
-            self.install(base/"metadata.json",jsonbytes({"KPackageStructure":"Plasma/LookAndFeel","KPlugin":{"Id":THEME,"Name":"AyusOS Branding","Description":"Identidad visual de AyusOS para Plasma 6","Authors":[{"Name":"AyusOS"}],"License":"GPL-3.0-or-later","Version":"0.1.2"}}))
+            self.install(base/"metadata.json",jsonbytes({"KPackageStructure":"Plasma/LookAndFeel","KPlugin":{"Id":THEME,"Name":"AyusOS Branding","Description":"Identidad visual de AyusOS para Plasma 6","Authors":[{"Name":"AyusOS"}],"License":"GPL-3.0-or-later","Version":"0.1.3"}}))
             self.install(base/"contents/colors",palette)
             defaults=self.asset("upstream-defaults").decode().replace("AyusOSRolling","AyusOSBranding").replace("Theme=AyusOS\n","Theme=AyusOSBranding\n")
             # Leave wallpaper and cursors to explicit selections; never run upstream layout scripts.

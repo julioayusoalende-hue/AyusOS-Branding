@@ -76,6 +76,65 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(self.raw(SHELL),SHELL_BYTES)
         self.assertFalse((self.cfg/"kwinrc").exists())
         self.assertEqual((self.cfg/"kdeglobals").stat().st_mode & 0o777,0o640)
+    def test_folder_aliases_and_dolphin_teal(self):
+        papirus=self.home/"fixture-papirus"
+        places=papirus/"48x48/places";places.mkdir(parents=True)
+        apps=papirus/"48x48/apps";apps.mkdir(parents=True)
+        teal=b'<svg fill="#16a085"/>'
+        for name in ("folder-teal","folder-teal-open","folder-teal-documents"):
+            (places/(name+".svg")).write_bytes(teal)
+        original=b'<svg fill="#5294e2" stroke="#4877b1"><path fill="#1d344f"/></svg>'
+        for name in ("user-home","folder-visiting"):
+            (places/(name+".svg")).write_bytes(original)
+        (apps/"org.kde.dolphin.svg").write_bytes(b'<svg fill="#127bdc" stroke="#1F6394"><path fill="#ffffff"/></svg>')
+        self.app.install_icon_assets(papirus)
+        target=self.app.data/"icons"/ICON
+        for name in ("folder","inode-directory","folder-open","folder-documents"):
+            self.assertEqual((target/"48x48/places"/(name+".svg")).read_bytes(),teal)
+        for name in ("user-home","folder-visiting"):
+            value=(target/"48x48/places"/(name+".svg")).read_bytes()
+            self.assertEqual(value,b'<svg fill="#16a085" stroke="#12806a"><path fill="#0c4237"/></svg>')
+        for name in ("dolphin","org.kde.dolphin"):
+            self.assertEqual((target/"48x48/apps"/(name+".svg")).read_bytes(),b'<svg fill="#16a085" stroke="#12806a"><path fill="#ffffff"/></svg>')
+        index=(target/"index.theme").read_text()
+        self.assertIn("[48x48/apps]\nSize=48\nContext=Applications",index)
+        self.assertIn("[48x48/places]\nSize=48\nContext=Places",index)
+
+    def test_refresh_icons_preserves_original_journal(self):
+        self.assertFalse(self.app.can_update_icons())
+        self.apply(panel=True)
+        self.assertTrue(self.app.can_update_icons())
+        journal=(self.app.state/"active.json").read_bytes()
+        files={p:p.read_bytes() for p in self.cfg.iterdir() if p.is_file()}
+        stops=self.session.stops
+        self.assertIn("actualizados",self.app.update_icons())
+        self.assertEqual((self.app.state/"active.json").read_bytes(),journal)
+        self.assertEqual({p:p.read_bytes() for p in self.cfg.iterdir() if p.is_file()},files)
+        self.assertEqual(self.session.stops,stops)
+        self.app.restore()
+        self.assert_original()
+        with self.assertRaises(BrandingError):self.app.update_icons()
+
+    def test_refresh_icons_does_not_override_changed_theme(self):
+        self.apply()
+        p=self.cfg/"kdeglobals"
+        p.write_bytes(p.read_bytes().replace(b"Theme=AyusOSBranding",b"Theme=Personal"))
+        self.assertFalse(self.app.can_update_icons())
+        with self.assertRaises(BrandingError):self.app.update_icons()
+
+    def test_icon_refresh_preflight_preserves_personal_asset(self):
+        papirus=self.home/"fixture-papirus"
+        rel=papirus/"48x48/places";rel.mkdir(parents=True)
+        source=rel/"folder-teal.svg";source.write_bytes(b'<svg fill="#16a085"/>')
+        self.app.install_icon_assets(papirus)
+        dest=self.app.data/"icons"/ICON/"48x48/places"
+        personal=dest/"inode-directory.svg";personal.write_bytes(b'<svg>personal</svg>')
+        before=(dest/"folder.svg").read_bytes()
+        source.write_bytes(b'<svg fill="#12806a"/>')
+        with self.assertRaises(BrandingError):self.app.install_icon_assets(papirus)
+        self.assertEqual((dest/"folder.svg").read_bytes(),before)
+        self.assertEqual(personal.read_bytes(),b'<svg>personal</svg>')
+
     def test_apply_and_exact_byte_restore(self):
         self.apply(panel=True)
         self.assertEqual(Config(self.raw("kdeglobals")).vals("General")["ColorScheme"],SCHEME)

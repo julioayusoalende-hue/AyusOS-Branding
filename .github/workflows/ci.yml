@@ -1,7 +1,7 @@
 name: Pruebas y paquete experimental
 on:
   push:
-    branches: [main, feature/persistent-palette]
+    branches: [main, feature/persistent-palette, feature/teal-folder-dolphin]
   pull_request:
     branches: [main]
   workflow_dispatch:

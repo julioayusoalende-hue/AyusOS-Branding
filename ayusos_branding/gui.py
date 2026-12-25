@@ -59,12 +59,14 @@ class Window(QWidget):
         buttons=QHBoxLayout();root.addLayout(buttons)
         self.restore=QPushButton("Restaurar aspecto anterior");self.restore.setObjectName("restore")
         self.apply=QPushButton("Aplicar aspecto AyusOS");self.apply.setObjectName("apply")
-        buttons.addWidget(self.restore);buttons.addStretch(1);buttons.addWidget(self.apply)
+        self.icons=QPushButton("Actualizar iconos");self.icons.setObjectName("icons")
+        buttons.addWidget(self.restore);buttons.addWidget(self.icons);buttons.addStretch(1);buttons.addWidget(self.apply)
         self.gallery.currentIndexChanged.connect(self.update_preview)
         self.variant.currentIndexChanged.connect(self.update_preview)
         self.wallpaper.toggled.connect(self.gallery.setEnabled)
         self.wallpaper.toggled.connect(self.variant.setEnabled)
         self.apply.clicked.connect(self.on_apply);self.restore.clicked.connect(self.on_restore)
+        self.icons.clicked.connect(self.on_icons)
         self.setStyleSheet("""
             QWidget { color:#e4ede8; background:#182320; font-size:14px; }
             QLabel#title { font-size:30px; font-weight:700; color:#70e1b4; }
@@ -110,6 +112,7 @@ class Window(QWidget):
             record=self.engine.journal()
             self.restore.setEnabled(record is not None)
             self.apply.setEnabled(self.is_compatible and record is None)
+            self.icons.setEnabled(self.is_compatible and self.engine.can_update_icons())
             if message:
                 self.status.setText(message)
             elif record is not None:
@@ -117,7 +120,7 @@ class Window(QWidget):
             elif self.is_compatible:
                 self.status.setText("Listo. Se hará una copia de los ajustes antes de aplicarlos.")
         except Exception as exc:
-            self.apply.setEnabled(False);self.restore.setEnabled(False);self.status.setText(str(exc))
+            self.apply.setEnabled(False);self.restore.setEnabled(False);self.icons.setEnabled(False);self.status.setText(str(exc))
 
     def on_apply(self):
         choice=dict(theme=self.theme.isChecked(),wallpaper=self.wallpaper.isChecked(),panel=self.panel.isChecked(),
@@ -129,6 +132,9 @@ class Window(QWidget):
             QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
         self.start_job(lambda:self.engine.apply(**choice))
 
+    def on_icons(self):
+        self.start_job(self.engine.update_icons)
+
     def on_restore(self):
         if QMessageBox.question(self,"Restaurar apariencia",
             "Se devolverán los valores modificados por AyusOS Branding. Si hay cambios posteriores en esos mismos valores se pedirá tu decisión. ¿Continuar?",
@@ -137,7 +143,7 @@ class Window(QWidget):
 
     def start_job(self,func):
         if self.job is not None:return
-        self.apply.setEnabled(False);self.restore.setEnabled(False)
+        self.apply.setEnabled(False);self.restore.setEnabled(False);self.icons.setEnabled(False)
         self.status.setText("Trabajando… No cierres la aplicación.")
         job=Job(func,self);self.job=job
         job.succeeded.connect(self.success);job.failed.connect(self.failure)
