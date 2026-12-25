@@ -299,7 +299,18 @@ class Session:
             raise BrandingError("Plasma no se ha detenido; no se modificará su configuración.")
 
     def start(self):
-        self.run("/usr/bin/systemctl","--user","start",UNIT)
+        try:
+            self.run("/usr/bin/systemctl","--user","start",UNIT)
+        except subprocess.CalledProcessError:
+            # Several consecutive, explicitly authorized restarts (including
+            # recovery after an interrupted transaction) can hit the systemd
+            # start limiter. Reset only this exact user service, once, and
+            # only if systemd itself identifies that specific result.
+            result=self.run("/usr/bin/systemctl","--user","show",UNIT,"--property=Result","--value")
+            if result.stdout.strip()!="start-limit-hit":
+                raise
+            self.run("/usr/bin/systemctl","--user","reset-failed",UNIT)
+            self.run("/usr/bin/systemctl","--user","start",UNIT)
         if not self.active():
             raise BrandingError("No se pudo comprobar el reinicio de Plasma.")
 
@@ -365,13 +376,36 @@ class Branding:
             raise BrandingError("Recurso visual alterado o dañado: "+name)
         return value
 
+    def asset_index(self):
+        """Keep a private ledger of resource bytes installed by Branding."""
+        self.ensure(self.state)
+        raw=read_regular(self.state/"assets.json",limit=1024*1024)
+        if raw is None:return {}
+        try:
+            values=json.loads(raw)
+            if (not isinstance(values,dict) or len(values)>2048
+                or any(not isinstance(k,str) or not isinstance(v,str)
+                       or not re.fullmatch(r"[a-f0-9]{64}",v) for k,v in values.items())):
+                raise ValueError("invalid ledger")
+            return values
+        except (ValueError,TypeError) as err:
+            raise BrandingError("Registro de recursos no válido; se conservarán tus archivos.") from err
+
     def install(self, path, content):
         self.ensure(path.parent)
+        relative=path.relative_to(self.home).as_posix()
+        ledger=self.asset_index()
         old=read_regular(path)
-        if old is not None and old!=content:
+        # Exact previously installed bytes may be replaced by a newer reviewed
+        # resource. Never override an unknown or personally edited resource.
+        if old is not None and old!=content and ledger.get(relative)!=digest(old):
             raise BrandingError("Ya existe un recurso personal diferente: "+path.name)
-        if old is None:
+        if old!=content:
             atomic(path,content)
+        new=digest(content)
+        if ledger.get(relative)!=new:
+            ledger[relative]=new
+            atomic(self.state/"assets.json",jsonbytes(ledger))
 
     def install_assets(self, theme, wallpaper, slug, variant, ghostty):
         self.ensure(self.data)
@@ -402,7 +436,7 @@ class Branding:
             self.install(icons/"index.theme",index.encode())
             self.install(icons/"128x128/apps/ayusos-inicio.png",self.asset("ayusos-inicio.png"))
             base=self.data/"plasma/look-and-feel"/THEME
-            self.install(base/"metadata.json",jsonbytes({"KPackageStructure":"Plasma/LookAndFeel","KPlugin":{"Id":THEME,"Name":"AyusOS Branding","Description":"Identidad visual de AyusOS para Plasma 6","Authors":[{"Name":"AyusOS"}],"License":"GPL-3.0-or-later","Version":"0.1.0"}}))
+            self.install(base/"metadata.json",jsonbytes({"KPackageStructure":"Plasma/LookAndFeel","KPlugin":{"Id":THEME,"Name":"AyusOS Branding","Description":"Identidad visual de AyusOS para Plasma 6","Authors":[{"Name":"AyusOS"}],"License":"GPL-3.0-or-later","Version":"0.1.1"}}))
             self.install(base/"contents/colors",palette)
             defaults=self.asset("upstream-defaults").decode().replace("AyusOSRolling","AyusOSBranding").replace("Theme=AyusOS\n","Theme=AyusOSBranding\n")
             # Leave wallpaper and cursors to explicit selections; never run upstream layout scripts.
@@ -453,7 +487,22 @@ class Branding:
             if panel:
                 panels=[g for g in bases if desk.vals(g).get("plugin")=="org.kde.panel"]
                 if not panels: raise BrandingError("No se encontró un panel Plasma compatible.")
+                # Select at most one main panel on each identified screen.
+                # Moving all panels to the same edge would make them overlap.
+                per_screen={}
                 for g in panels:
+                    screen=desk.vals(g).get("lastScreen","")
+                    if screen.isdecimal():
+                        per_screen.setdefault(screen,[]).append(g)
+                if not per_screen:
+                    raise BrandingError("No se pudo identificar la pantalla de los paneles.")
+                primary=[]
+                for groups in per_screen.values():
+                    # Prefer an existing bottom panel; never move another panel
+                    # to an already occupied edge. Leave extra panels untouched.
+                    chosen=min(groups,key=lambda g:(desk.vals(g).get("location")!="4",int(g.split("][")[1])))
+                    primary.append(chosen)
+                for g in primary:
                     # Preserve every widget, launcher, activity and screen association.
                     desk.change(g,{"location":"4","formfactor":"2"})
                     ident=g.split("][")[1]
@@ -524,6 +573,8 @@ class Branding:
             before,after,status=record
             stopped=False
             current=None
+            writing=False
+            restored=False
             try:
                 if self.session.active():
                     self.session.stop();stopped=True
@@ -531,20 +582,31 @@ class Branding:
                 target=before if exact else {k:restore_merge(before[k],after[k],current[k]) for k in before}
                 # Save the post-branding config before any recovery, even exact restore.
                 atomic(self.state/("restore-"+str(time.time_ns())+".json"),pack_record(current,target))
+                writing=True
                 self.write_configs(target)
+                restored=True
                 self.session.start();stopped=False
                 atomic(self.state/"active.json",None)
             except Conflict:
                 if stopped or not self.session.active(): self.session.start()
                 raise
-            except Exception:
+            except Exception as error:
+                if restored:
+                    # All intended preferences were written. A later service
+                    # failure must NOT re-apply the branded configuration.
+                    # Retain the journal for a subsequent recovery attempt.
+                    detail=getattr(error,"stderr",None) or str(error)
+                    detail=" ".join(str(detail).split())[:400]
+                    raise BrandingError("La apariencia anterior está escrita, pero no se pudo confirmar el reinicio de Plasma. Se conservó la copia para reintentar. "+detail) from error
                 try:
-                    if current is not None:
+                    if writing and current is not None:
                         if self.session.active(): self.session.stop();stopped=True
                         self.write_configs(current)
                     if stopped or not self.session.active(): self.session.start()
-                except Exception:
-                    raise BrandingError("No se pudo completar la recuperación. Se conservó la copia anterior.")
+                except Exception as backup_error:
+                    detail=getattr(backup_error,"stderr",None) or str(backup_error)
+                    detail=" ".join(str(detail).split())[:400]
+                    raise BrandingError("No se pudo completar la recuperación. Se conservó la copia anterior. "+detail) from backup_error
                 raise
             self.session.refresh()
             return "Se recuperó la apariencia anterior. Los recursos de AyusOS quedan disponibles sin estar activos."
