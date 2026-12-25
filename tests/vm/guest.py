@@ -144,8 +144,11 @@ b.apply(theme=True,wallpaper=True,panel=False,slug="templario",variant="claro")
         log("REAL_PLASMA_INTERRUPTION_RECORDED")
         # A fresh process uses the public CLI entry point to recover the real
         # session, no direct invocation of a test-only restoration path.
-        recovered=subprocess.run(["/usr/bin/ayusos-branding","restaurar","--confirmar"],check=True,capture_output=True,text=True,timeout=180)
-        log(recovered.stdout.strip())
+        recovered=subprocess.run(["/usr/bin/ayusos-branding","restaurar","--confirmar"],capture_output=True,text=True,timeout=180)
+        log("RECOVERY_CLI_RC="+str(recovered.returncode))
+        log("RECOVERY_CLI_STDOUT="+recovered.stdout.strip())
+        log("RECOVERY_CLI_STDERR="+recovered.stderr.strip())
+        assert recovered.returncode==0, recovered.stderr
         assert backend.session.active() and backend.journal() is None
         assert hash_system()==baseline
         log("REAL_PLASMA_INTERRUPTION_RECOVERY_PASS")
