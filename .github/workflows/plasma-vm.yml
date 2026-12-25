@@ -1,0 +1,39 @@
+name: Prueba real de Plasma 6 en Arch
+on:
+  push:
+    branches: [ci/plasma-smoke]
+    paths: ['.github/workflows/plasma-vm.yml', 'tests/vm/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  vm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: archlinux:base-devel
+      options: --privileged
+    steps:
+      - name: Preparar herramientas de VM desechable
+        run: |
+          test -c /dev/kvm
+          sed -i '/^\[options\]/a DisableSandboxNetwork' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed git arch-install-scripts qemu-desktop e2fsprogs imagemagick python
+      - uses: actions/checkout@v4
+      - name: Descargar paquete exacto de la prueba de Arch
+        uses: actions/download-artifact@v4
+        with:
+          name: ayusos-branding-paquete-experimental
+          run-id: 51787438575
+          github-token: ${{ github.token }}
+          path: lab-package
+      - name: Crear VM Arch y verificar aplicación y restauración en Plasma real
+        run: bash tests/vm/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plasma-real-arch-resultados
+          path: vm-results/
+          retention-days: 7
+          if-no-files-found: ignore
