@@ -79,9 +79,27 @@ def main():
         doc=Config((backend.config/LAYOUT).read_bytes())
         return {g:doc.vals(g).get("plugin") for g in doc.groups
                 if g.startswith(group+"][Applets][") and doc.vals(g).get("plugin")}
+    ghost=backend.config/"ghostty"
+    ghost_config=ghost/"config"
+    original_ghost=b"font-size = 16\nbackground = 123456\nforeground = ffffff\n"
+    def effective_ghost():
+        output=subprocess.check_output(["/usr/bin/ghostty","+show-config"],text=True,timeout=20)
+        return {k.strip():v.strip() for line in output.splitlines() if "=" in line and not line.lstrip().startswith("#") for k,v in [line.split("=",1)]}
+    def ghost_color(key):
+        return effective_ghost().get(key,"").casefold().lstrip("#")
+    def pid(unit):
+        return subprocess.check_output(["/usr/bin/systemctl","--user","show",unit,"--property=MainPID","--value"],text=True,timeout=10).strip()
     if not state.exists():
         log("Prepare an actual extra secondary panel in the disposable Plasma session")
         baseline=hash_system()
+        ghost.mkdir(exist_ok=True)
+        ghost_config.write_bytes(original_ghost)
+        assert ghost_color("background")=="123456"
+        subprocess.run(["/usr/bin/systemctl","--user","start","app-com.mitchellh.ghostty.service"],check=True,timeout=30)
+        subprocess.run(["/usr/bin/ghostty","+new-window"],check=True,timeout=30)
+        QTest.qWait(2500)
+        ghostpid=pid("app-com.mitchellh.ghostty.service")
+        assert int(ghostpid)>0,ghostpid
         effective_before={g+"/"+k:effective_kde(g,k) for g,k in (("General","ColorScheme"),("KDE","LookAndFeelPackage"),("Icons","Theme"),("General","AccentColor"))}
         log("ORIGINAL_EFFECTIVE="+str(effective_before))
         existing=panel_values()
@@ -118,6 +136,24 @@ def main():
         assert hash_system()==baseline
         log("REAL_PLASMA_APPLY_PASS")
         log("REAL_SECONDARY_PANEL_PASS")
+        plasma_before=pid("plasma-plasmashell.service")
+        backup=backend.journal()
+        assert window.ghostty_apply.isEnabled()
+        with patch.object(QMessageBox,"question",return_value=QMessageBox.Yes):
+            QTest.mouseClick(window.ghostty_apply,Qt.LeftButton);wait_idle(window)
+        log(window.status.text())
+        assert "aplicada" in window.status.text() and "recargado" in window.status.text(),window.status.text()
+        assert pid("plasma-plasmashell.service")==plasma_before
+        assert pid("app-com.mitchellh.ghostty.service")==ghostpid
+        assert ghost_color("background")=="071813"
+        assert ghost_color("foreground")=="e0f6ec"
+        assert float(effective_ghost()["font-size"])==16
+        updated=backend.journal()
+        assert {k:updated[0][k] for k in backup[0]}==backup[0]
+        assert {k:updated[1][k] for k in backup[1]}==backup[1]
+        assert updated[0]["ghostty/config"]==original_ghost
+        log("REAL_GHOSTTY_GUI_RELOAD_PASS")
+        window.hide();QTest.qWait(1200);stage("ghostty");window.show()
         # Record actual file and effective KConfig before and after the
         # unrelated preference is set, to distinguish a product regression
         # from a later KDE writer or a test assumption.
@@ -152,6 +188,9 @@ def main():
         assert panel_widgets(record["secondary"])==record["widgets"]
         assert panel_values()[record["secondary"]].get("location")==record["panel"].get("location")
         assert hash_system()==record["baseline"]
+        assert ghost_config.read_bytes()==original_ghost
+        assert ghost_color("background")=="123456"
+        log("REAL_GHOSTTY_RESTORE_PERSISTENCE_PASS")
         log("REAL_RESTORATION_PERSISTENCE_PASS")
         state.write_text(json.dumps({"phase":"complete","log":LOG}))
         stage("recovered")
@@ -179,6 +218,10 @@ def main():
     assert panel_values()[record["secondary"]].get("location")==record["panel"].get("location")
     assert panel_widgets(record["secondary"])==record["widgets"]
     log("REAL_PLASMA_PERSISTENCE_PASS")
+    assert ghost_color("background")=="071813"
+    assert ghost_color("foreground")=="e0f6ec"
+    assert float(effective_ghost()["font-size"])==16
+    log("REAL_GHOSTTY_PERSISTENCE_PASS")
     window=Window(backend);window.show();QTest.qWait(500)
     assert window.restore.isEnabled()
     replies=iter([QMessageBox.Yes,QMessageBox.Cancel])
@@ -194,6 +237,9 @@ def main():
     assert panel_values()[record["secondary"]].get("location")==record["panel"].get("location")
     assert panel_widgets(record["secondary"])==record["widgets"]
     assert hash_system()==record["baseline"]
+    assert ghost_config.read_bytes()==original_ghost
+    assert ghost_color("background")=="123456"
+    log("REAL_GHOSTTY_RESTORE_PASS")
     log("REAL_PLASMA_RESTORE_PASS")
     record.update(phase="restored",restored_boot_id=new_boot_id,log=LOG)
     state.write_text(json.dumps(record))

@@ -7,8 +7,8 @@ test -c /dev/kvm
 rootdir="$PWD"
 distro=${DISTRO:-arch}
 case "$distro" in arch|cachyos|endeavouros|manjaro) ;; *) exit 2;; esac
-package="$rootdir/lab-package/ayusos-branding-0.1.2-1-any.pkg.tar.zst"
-printf '%s  %s\n' 88ebf1dd12a5ac38b751983f949fd445d77a3da98a1bdc050f176a2a701a2ce8 "$package" | sha256sum --strict -c
+package="$rootdir/lab-package/ayusos-branding-0.1.4-1-any.pkg.tar.zst"
+printf '%s  %s\n' d4cdd5b532b80312ac58e08507d72f8407a302e0600df9c711ed40b0b00cb261 "$package" | sha256sum --strict -c
 guest=$(mktemp -d /tmp/branding-guest.XXXXXX)
 results="$rootdir/vm-results"
 mkdir -p "$results"
@@ -31,7 +31,7 @@ kernel_file=vmlinuz-linux
 initrd_file=initramfs-linux.img
 if [[ "$distro" == arch ]]; then
   mount --bind "$guest" "$guest"
-  pacstrap -K -c -P "$guest" base linux plasma-desktop plasma-workspace sddm xorg-server mesa noto-fonts papirus-icon-theme pyside6 python curl konsole qt6-tools
+  pacstrap -K -c -P "$guest" base linux plasma-desktop plasma-workspace sddm xorg-server mesa noto-fonts papirus-icon-theme pyside6 python curl konsole qt6-tools ghostty
   test -r "$guest/etc/pacman.conf"
   sed -i '/^DisableSandboxNetwork$/d' "$guest/etc/pacman.conf"
 else
@@ -218,7 +218,7 @@ qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 4096 \
   -serial "file:$results/serial.log" >"$results/qemu.log" 2>&1 &
 vm=$!
 for attempt in $(seq 1 120); do
-  for stage in before applied restored recovered; do
+  for stage in before ghostty applied restored recovered; do
     if [[ -f "$results/stage-$stage" && ! -f "$results/ack-$stage" ]]; then
       python - "$qmp" "$results/$stage.ppm" <<'PY'
 import json,socket,sys
@@ -245,6 +245,7 @@ PY
 import json,sys
 d=json.load(open(sys.argv[1]));assert d["ok"] and "REAL_PLASMA_APPLY_PASS" in d["log"] and "REAL_PLASMA_RESTORE_PASS" in d["log"],d
 assert "REAL_PLASMA_PERSISTENCE_PASS" in d["log"] and "REAL_SECONDARY_PANEL_PASS" in d["log"] and "REAL_RESTORATION_PERSISTENCE_PASS" in d["log"],d
+assert all(marker in d["log"] for marker in ("REAL_GHOSTTY_GUI_RELOAD_PASS","REAL_GHOSTTY_PERSISTENCE_PASS","REAL_GHOSTTY_RESTORE_PASS","REAL_GHOSTTY_RESTORE_PERSISTENCE_PASS")),d
 PY
     echo REAL_BRANDING_PERSISTENCE_VM_PASS
     exit 0
