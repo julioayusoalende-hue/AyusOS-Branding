@@ -33,7 +33,7 @@ def post(path, value):
         assert res.status==200
 
 def stage(name):
-    post("/stage/"+name,{"stage":name})
+    post("/stage/"+name,{"stage":name,"log":LOG})
     for _ in range(90):
         try:
             with urllib.request.urlopen(BASE+"/ack/"+name,timeout=2) as res:
@@ -116,20 +116,21 @@ def main():
         log("REAL_SECONDARY_PANEL_PASS")
         # A later unrelated user setting must survive a relogin and restoration.
         subprocess.run(["/usr/bin/kwriteconfig6","--file","kdeglobals","--group","BrandingLab","--key","UnrelatedMarker","preserve"],check=True,timeout=20)
-        session=subprocess.check_output(["/usr/bin/loginctl","show-user","lab","-p","Display","--value"],text=True).strip()
-        assert session and subprocess.check_output(["/usr/bin/loginctl","show-session",session,"-p","Name","--value"],text=True).strip()=="lab"
-        state.write_text(json.dumps({"phase":"applied","baseline":baseline,"secondary":secondary,"panel":original,"widgets":widgets,"session":session,"log":LOG}))
+        boot_id=Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+        state.write_text(json.dumps({"phase":"applied","baseline":baseline,"secondary":secondary,"panel":original,"widgets":widgets,"boot_id":boot_id,"log":LOG}))
         window.hide();QTest.qWait(1200);stage("applied")
-        # SDDM's disposable fixture has Relogin=true. The second autostart
-        # invocation proves a genuinely new graphical login, not just shell restart.
-        subprocess.run(["/usr/bin/loginctl","terminate-session",session],check=False,timeout=20)
+        # The disposable guest's root-owned path unit performs a normal clean
+        # reboot only after this marker, never on a user's machine.
+        os.sync()
+        (Path.home()/".branding-vm-reboot").touch()
         return
     record=json.loads(state.read_text())
     if record.get("phase")=="complete":return
     assert record["phase"]=="applied"
     LOG.extend(record["log"])
-    new_session=subprocess.check_output(["/usr/bin/loginctl","show-user","lab","-p","Display","--value"],text=True).strip()
-    assert new_session and new_session!=record["session"],(record["session"],new_session)
+    new_boot_id=Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+    assert new_boot_id and new_boot_id!=record["boot_id"],(record["boot_id"],new_boot_id)
+    log("VERIFIED_NEW_BOOT_ID="+new_boot_id)
     assert backend.journal() is not None
     current=Config((backend.config/"kdeglobals").read_bytes())
     assert current.vals("General")["ColorScheme"]==SCHEME

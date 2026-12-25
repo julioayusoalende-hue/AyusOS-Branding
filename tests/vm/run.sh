@@ -154,7 +154,7 @@ cat >"$guest/etc/sddm.conf.d/99-lab.conf" <<'EOF'
 [Autologin]
 User=lab
 Session=plasma.desktop
-Relogin=true
+Relogin=false
 EOF
 cat >"$guest/home/lab/.config/autostart/branding-lab.desktop" <<'EOF'
 [Desktop Entry]
@@ -171,6 +171,26 @@ if [[ -f "$guest/usr/lib/systemd/system/NetworkManager.service" ]]; then
 else
   systemctl --root="$guest" enable systemd-networkd
 fi
+# CI fixture service, never installed by the application. This initiates
+# a clean guest reboot, after the test has confirmed successful application.
+cat >"$guest/etc/systemd/system/branding-lab-reboot.path" <<'EOF'
+[Unit]
+ConditionPathExists=/etc/ayusos-branding-lab
+[Path]
+PathExists=/home/lab/.branding-vm-reboot
+Unit=branding-lab-reboot.service
+[Install]
+WantedBy=multi-user.target
+EOF
+cat >"$guest/etc/systemd/system/branding-lab-reboot.service" <<'EOF'
+[Unit]
+ConditionPathExists=/etc/ayusos-branding-lab
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/rm -f /home/lab/.branding-vm-reboot
+ExecStart=/usr/bin/systemctl --no-block reboot
+EOF
+systemctl --root="$guest" enable branding-lab-reboot.path
 systemctl --root="$guest" set-default graphical.target
 sed -i 's/^MODULES=.*/MODULES=(virtio_pci virtio_blk virtio_net virtio_gpu)/' "$guest/etc/mkinitcpio.conf"
 sed -i 's/ autodetect / /g' "$guest/etc/mkinitcpio.conf"
@@ -195,9 +215,9 @@ qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 4096 \
   -netdev user,id=network -device virtio-net-pci,netdev=network \
   -device virtio-rng-pci -device qemu-xhci -device usb-tablet \
   -vga virtio -display none -qmp "unix:$qmp,server=on,wait=off" \
-  -serial "file:$results/serial.log" -no-reboot >"$results/qemu.log" 2>&1 &
+  -serial "file:$results/serial.log" >"$results/qemu.log" 2>&1 &
 vm=$!
-for attempt in $(seq 1 270); do
+for attempt in $(seq 1 120); do
   for stage in before applied restored recovered; do
     if [[ -f "$results/stage-$stage" && ! -f "$results/ack-$stage" ]]; then
       python - "$qmp" "$results/$stage.ppm" <<'PY'
@@ -232,5 +252,7 @@ PY
   kill -0 "$vm" || { cat "$results/qemu.log";exit 1; }
   sleep 5
 done
+for f in "$results"/stage-*; do [[ ! -f "$f" ]] || cat "$f"; done
+cat "$results/server.log" || true
 tail -80 "$results/serial.log" || true
 exit 1
