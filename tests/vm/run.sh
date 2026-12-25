@@ -181,7 +181,20 @@ systemctl --root="$guest" set-default graphical.target
 sed -i 's/^MODULES=.*/MODULES=(virtio_pci virtio_blk virtio_net virtio_gpu)/' "$guest/etc/mkinitcpio.conf"
 sed -i 's/ autodetect / /g' "$guest/etc/mkinitcpio.conf"
 printf 'KEYMAP=us\n' >"$guest/etc/vconsole.conf"
-arch-chroot "$guest" mkinitcpio -P
+# Build an initramfs for the extracted guest's ext4 disk, not the live ISO.
+# The explicit -c deliberately ignores the live image's archiso.conf drop-in
+# which otherwise attempts to mount nonexistent installation media.
+cat >"$guest/opt/ayusos-vm-lab/mkinitcpio.conf" <<'EOF'
+MODULES=(virtio_pci virtio_blk virtio_net virtio_gpu ext4)
+BINARIES=()
+FILES=()
+HOOKS=(base udev modconf block filesystems keyboard fsck)
+COMPRESSION="zstd"
+EOF
+arch-chroot "$guest" mkinitcpio -c /opt/ayusos-vm-lab/mkinitcpio.conf -k "/boot/$kernel_file" -g "/boot/$initrd_file"
+arch-chroot "$guest" lsinitcpio -c "/boot/$initrd_file" | tee "$results/guest-initramfs-config"
+grep -q 'HOOKS=(base udev modconf block filesystems keyboard fsck)' "$results/guest-initramfs-config"
+
 # Terminate only the disposable guest keyring agent, not the host keyring.
 arch-chroot "$guest" gpgconf --homedir /etc/pacman.d/gnupg --kill all || true
 findmnt -R "$guest" || true
