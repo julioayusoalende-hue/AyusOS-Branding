@@ -254,6 +254,42 @@ lastScreen=2
         (self.app.state/"assets.json").write_text("not json")
         with self.assertRaises(BrandingError): self.app.install(target,b"new")
         self.assertEqual(target.read_bytes(),b"old")
+    def test_restore_keeps_written_original_when_restart_fails(self):
+        self.apply(panel=True)
+        self.session.fail_once=True
+        with self.assertRaisesRegex(BrandingError,"apariencia anterior está escrita"):
+            self.app.restore()
+        self.assert_original()
+        self.assertIsNotNone(self.app.journal())
+        self.assertFalse(self.session.active())
+        self.app.restore()
+        self.assert_original()
+        self.assertTrue(self.session.active())
+        self.assertIsNone(self.app.journal())
+
+    def test_real_session_start_limit_retry_only(self):
+        import subprocess
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from ayusos_branding.core import Session as RealSession, UNIT
+        command=("/usr/bin/systemctl","--user","start",UNIT)
+        session=RealSession()
+        with patch.object(session,"active",return_value=True), patch.object(session,"run",side_effect=[
+            subprocess.CalledProcessError(1,command,stderr="limit"),
+            SimpleNamespace(stdout="start-limit-hit\n"),
+            SimpleNamespace(stdout=""),
+            SimpleNamespace(stdout=""),
+        ]) as run:
+            session.start()
+            self.assertEqual(run.call_args_list[2].args,("/usr/bin/systemctl","--user","reset-failed",UNIT))
+            self.assertEqual(run.call_count,4)
+        with patch.object(session,"run",side_effect=[
+            subprocess.CalledProcessError(1,command,stderr="other issue"),
+            SimpleNamespace(stdout="exit-code\n"),
+        ]) as run:
+            with self.assertRaises(subprocess.CalledProcessError):session.start()
+            self.assertEqual(run.call_count,2)
+
     def test_assets_manifest(self):
         manifest=json.loads((ASSETS/"manifest.json").read_text())
         self.assertEqual(sum(name.startswith("wallpapers/") for name in manifest),24)

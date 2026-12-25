@@ -299,7 +299,18 @@ class Session:
             raise BrandingError("Plasma no se ha detenido; no se modificará su configuración.")
 
     def start(self):
-        self.run("/usr/bin/systemctl","--user","start",UNIT)
+        try:
+            self.run("/usr/bin/systemctl","--user","start",UNIT)
+        except subprocess.CalledProcessError:
+            # Several consecutive, explicitly authorized restarts (including
+            # recovery after an interrupted transaction) can hit the systemd
+            # start limiter. Reset only this exact user service, once, and
+            # only if systemd itself identifies that specific result.
+            result=self.run("/usr/bin/systemctl","--user","show",UNIT,"--property=Result","--value")
+            if result.stdout.strip()!="start-limit-hit":
+                raise
+            self.run("/usr/bin/systemctl","--user","reset-failed",UNIT)
+            self.run("/usr/bin/systemctl","--user","start",UNIT)
         if not self.active():
             raise BrandingError("No se pudo comprobar el reinicio de Plasma.")
 
@@ -562,6 +573,8 @@ class Branding:
             before,after,status=record
             stopped=False
             current=None
+            writing=False
+            restored=False
             try:
                 if self.session.active():
                     self.session.stop();stopped=True
@@ -569,20 +582,31 @@ class Branding:
                 target=before if exact else {k:restore_merge(before[k],after[k],current[k]) for k in before}
                 # Save the post-branding config before any recovery, even exact restore.
                 atomic(self.state/("restore-"+str(time.time_ns())+".json"),pack_record(current,target))
+                writing=True
                 self.write_configs(target)
+                restored=True
                 self.session.start();stopped=False
                 atomic(self.state/"active.json",None)
             except Conflict:
                 if stopped or not self.session.active(): self.session.start()
                 raise
-            except Exception:
+            except Exception as error:
+                if restored:
+                    # All intended preferences were written. A later service
+                    # failure must NOT re-apply the branded configuration.
+                    # Retain the journal for a subsequent recovery attempt.
+                    detail=getattr(error,"stderr",None) or str(error)
+                    detail=" ".join(str(detail).split())[:400]
+                    raise BrandingError("La apariencia anterior está escrita, pero no se pudo confirmar el reinicio de Plasma. Se conservó la copia para reintentar. "+detail) from error
                 try:
-                    if current is not None:
+                    if writing and current is not None:
                         if self.session.active(): self.session.stop();stopped=True
                         self.write_configs(current)
                     if stopped or not self.session.active(): self.session.start()
-                except Exception:
-                    raise BrandingError("No se pudo completar la recuperación. Se conservó la copia anterior.")
+                except Exception as backup_error:
+                    detail=getattr(backup_error,"stderr",None) or str(backup_error)
+                    detail=" ".join(str(detail).split())[:400]
+                    raise BrandingError("No se pudo completar la recuperación. Se conservó la copia anterior. "+detail) from backup_error
                 raise
             self.session.refresh()
             return "Se recuperó la apariencia anterior. Los recursos de AyusOS quedan disponibles sin estar activos."
