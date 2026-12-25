@@ -103,7 +103,7 @@ else
   fi
   # A live image creates its keyring and mirror lists during boot. Initialize
   # only from the official keyring files contained in the verified image.
-  if [[ "$distro" == cachyos || "$distro" == endeavouros ]]; then
+  if [[ "$distro" == cachyos || "$distro" == endeavouros || "$distro" == manjaro ]]; then
     arch-chroot "$guest" ls /usr/share/pacman/keyrings
     arch-chroot "$guest" pacman-key --init
     arch-chroot "$guest" pacman-key --populate archlinux "$distro"
