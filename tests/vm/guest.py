@@ -80,6 +80,10 @@ def main():
     log(subprocess.check_output(["/usr/bin/plasmashell","--version"],text=True).strip())
     log(subprocess.check_output(["/usr/bin/pacman","-Q","ayusos-branding"],text=True).strip())
     baseline=hash_system()
+    def effective_kde(group,key):
+        return subprocess.check_output(["/usr/bin/kreadconfig6","--file","kdeglobals","--group",group,"--key",key,"--default","ABSENT"],text=True,timeout=10).strip()
+    keys=(("General","ColorScheme"),("KDE","LookAndFeelPackage"),("Icons","Theme"),("General","AccentColor"))
+    effective_before={g+"/"+k:effective_kde(g,k) for g,k in keys}
     before_layout=Config((backend.config/LAYOUT).read_bytes())
     original_panels={g:before_layout.vals(g) for g in before_layout.groups if before_layout.vals(g).get("plugin")=="org.kde.panel"}
     assert original_panels, "Default Plasma panel missing"
@@ -99,7 +103,9 @@ def main():
     assert "aplicado" in window.status.text().lower(),window.status.text()
     current=Config((backend.config/"kdeglobals").read_bytes())
     assert current.vals("General")["ColorScheme"]==SCHEME
-    assert current.vals("KDE")["LookAndFeelPackage"]==THEME
+    assert effective_kde("KDE","LookAndFeelPackage")==effective_before["KDE/LookAndFeelPackage"]
+    assert effective_kde("General","AccentColor")=="0,0,0,0"
+    assert effective_kde("General","ColorSchemeHash")==hashlib.sha1((backend.data/"color-schemes"/(SCHEME+".colors")).read_bytes()).hexdigest()
     assert current.vals("Icons")["Theme"]==ICON
     assert b"org.ayusos.branding.madrid-gran-via" in (backend.config/LAYOUT).read_bytes()
     after=Config((backend.config/LAYOUT).read_bytes())
@@ -119,6 +125,8 @@ def main():
     restored=Config((backend.config/LAYOUT).read_bytes())
     assert set(original_panels)<=set(restored.groups)
     assert hash_system()==baseline,"System/package state changed"
+    effective_restored={g+"/"+k:effective_kde(g,k) for g,k in keys}
+    assert effective_restored==effective_before,(effective_before,effective_restored)
     log("REAL_PLASMA_RESTORE_PASS")
     window.hide();QTest.qWait(1500);stage("restored")
     if distro=="arch":
@@ -158,6 +166,7 @@ b.apply(theme=True,wallpaper=True,panel=False,slug="templario",variant="claro")
         assert recovered.returncode==0, recovered.stderr
         assert backend.session.active() and backend.journal() is None
         assert hash_system()==baseline
+        assert {g+"/"+k:effective_kde(g,k) for g,k in keys}==effective_before
         log("REAL_PLASMA_INTERRUPTION_RECOVERY_PASS")
         QTest.qWait(1200);stage("recovered")
     post("/result",{"ok":True,"distro":distro,"log":LOG})

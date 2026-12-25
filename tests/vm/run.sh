@@ -7,8 +7,8 @@ test -c /dev/kvm
 rootdir="$PWD"
 distro=${DISTRO:-arch}
 case "$distro" in arch|cachyos|endeavouros|manjaro) ;; *) exit 2;; esac
-package="$rootdir/lab-package/ayusos-branding-0.1.1-1-any.pkg.tar.zst"
-printf '%s  %s\n' 84f6cffe8e4cca195cae59f07f6f169413856b526dac94448355b46df472efe3 "$package" | sha256sum --strict -c
+package="$rootdir/lab-package/ayusos-branding-0.1.2-1-any.pkg.tar.zst"
+printf '%s  %s\n' 88ebf1dd12a5ac38b751983f949fd445d77a3da98a1bdc050f176a2a701a2ce8 "$package" | sha256sum --strict -c
 guest=$(mktemp -d /tmp/branding-guest.XXXXXX)
 results="$rootdir/vm-results"
 mkdir -p "$results"
