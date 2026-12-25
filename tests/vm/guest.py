@@ -69,6 +69,8 @@ def main():
         except Exception as exc:err=exc
         QTest.qWait(1000)
     else: raise RuntimeError("Plasma session failed to become ready: "+str(locals().get("err","no layout")))
+    def effective_kde(group,key):
+        return subprocess.check_output(["/usr/bin/kreadconfig6","--file","kdeglobals","--group",group,"--key",key,"--default","ABSENT"],text=True,timeout=10).strip()
     state=Path.home()/".branding-vm-persistence.json"
     def panel_values():
         doc=Config((backend.config/LAYOUT).read_bytes())
@@ -80,6 +82,8 @@ def main():
     if not state.exists():
         log("Prepare an actual extra secondary panel in the disposable Plasma session")
         baseline=hash_system()
+        effective_before={g+"/"+k:effective_kde(g,k) for g,k in (("General","ColorScheme"),("KDE","LookAndFeelPackage"),("Icons","Theme"),("General","AccentColor"))}
+        log("ORIGINAL_EFFECTIVE="+str(effective_before))
         existing=panel_values()
         assert existing
         script='var panel = new Panel; panel.location = "top"; panel.height = 32; panel.addWidget("org.kde.plasma.digitalclock"); print(panel.id);'
@@ -128,7 +132,7 @@ def main():
         kde_state("AFTER_UNRELATED")
         assert Config((backend.config/"kdeglobals").read_bytes()).vals("General").get("ColorScheme")==SCHEME
         boot_id=Path("/proc/sys/kernel/random/boot_id").read_text().strip()
-        state.write_text(json.dumps({"phase":"applied","baseline":baseline,"secondary":secondary,"panel":original,"widgets":widgets,"boot_id":boot_id,"log":LOG}))
+        state.write_text(json.dumps({"phase":"applied","baseline":baseline,"effective_before":effective_before,"secondary":secondary,"panel":original,"widgets":widgets,"boot_id":boot_id,"log":LOG}))
         window.hide();QTest.qWait(1200);stage("applied")
         # The disposable guest's root-owned path unit performs a normal clean
         # reboot only after this marker, never on a user's machine.
@@ -146,7 +150,14 @@ def main():
     current=Config((backend.config/"kdeglobals").read_bytes())
     effective=subprocess.run(["/usr/bin/kreadconfig6","--file","kdeglobals","--group","General","--key","ColorScheme","--default","ABSENT"],capture_output=True,text=True,timeout=10)
     log("AFTER_REBOOT="+repr((backend.config/"kdeglobals").read_text())+" EFFECTIVE="+effective.stdout.strip())
-    assert current.vals("General").get("ColorScheme")==SCHEME,(current.vals("General"),effective.stdout.strip())
+    # KDE removes explicit values when they match the look-and-feel defaults.
+    # Check its actual resolved values instead of requiring a redundant line.
+    assert effective.stdout.strip()==SCHEME
+    assert effective_kde("KDE","LookAndFeelPackage")==THEME
+    assert effective_kde("Icons","Theme")==ICON
+    assert effective_kde("General","AccentColor")=="25,181,121"
+    assert current.vals("Colors:Window").get("BackgroundNormal")=="32,35,38"
+    log("EFFECTIVE_KDE_SCHEME_PERSISTED")
     assert current.vals("BrandingLab")["UnrelatedMarker"]=="preserve"
     assert panel_values()[record["secondary"]].get("location")==record["panel"].get("location")
     assert panel_widgets(record["secondary"])==record["widgets"]
@@ -159,6 +170,9 @@ def main():
     log(window.status.text())
     assert backend.session.active() and backend.journal() is None,window.status.text()
     assert "recuperó" in window.status.text().lower()
+    restored_effective={g+"/"+k:effective_kde(g,k) for g,k in (("General","ColorScheme"),("KDE","LookAndFeelPackage"),("Icons","Theme"),("General","AccentColor"))}
+    log("RESTORED_EFFECTIVE="+str(restored_effective))
+    assert restored_effective==record["effective_before"],(restored_effective,record["effective_before"])
     assert Config((backend.config/"kdeglobals").read_bytes()).vals("BrandingLab")["UnrelatedMarker"]=="preserve"
     assert panel_values()[record["secondary"]].get("location")==record["panel"].get("location")
     assert panel_widgets(record["secondary"])==record["widgets"]
