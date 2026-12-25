@@ -141,6 +141,11 @@ arch-chroot "$guest" useradd -m -G video,render,users -s /bin/bash lab
 printf 'lab:branding-test-only\n' | arch-chroot "$guest" chpasswd
 printf 'disposable-ci-vm:%s\n' "$distro" >"$guest/etc/ayusos-branding-lab"
 printf 'branding-lab\n' >"$guest/etc/hostname"
+# Initialize the disposable image offline; Manjaro's extracted live root
+# otherwise pauses at systemd-firstboot's interactive timezone prompt.
+arch-chroot "$guest" systemd-firstboot --locale=C.UTF-8 --keymap=us --timezone=UTC --hostname=branding-lab
+# Pre-existing root credentials are not modified; this VM uses only lab.
+
 printf '/dev/vda / ext4 defaults 0 1\n' >"$guest/etc/fstab"
 mkdir -p "$guest/etc/systemd/network" "$guest/etc/sddm.conf.d" "$guest/home/lab/.config/autostart" "$guest/opt/ayusos-vm-lab"
 cat >"$guest/etc/systemd/network/20-wired.network" <<'EOF'
@@ -150,7 +155,8 @@ Name=en* eth*
 DHCP=yes
 EOF
 test -f "$guest/usr/share/wayland-sessions/plasma.desktop"
-cat >"$guest/etc/sddm.conf.d/99-lab.conf" <<'EOF'
+# Use the highest-priority SDDM config in this disposable guest only.
+cat >"$guest/etc/sddm.conf" <<'EOF'
 [Autologin]
 User=lab
 Session=plasma.desktop
@@ -190,7 +196,7 @@ python "$rootdir/tests/vm/server.py" "$results" >"$results/server.log" 2>&1 &
 server=$!
 qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 4096 \
   -kernel "$guest/boot/$kernel_file" -initrd "$guest/boot/$initrd_file" \
-  -append 'root=/dev/vda rw console=tty0 console=ttyS0' \
+  -append 'root=/dev/vda rw console=tty0 console=ttyS0 systemd.firstboot=no' \
   -drive "file=$disk,format=raw,if=virtio" \
   -netdev user,id=network -device virtio-net-pci,netdev=network \
   -device virtio-rng-pci -device qemu-xhci -device usb-tablet \
