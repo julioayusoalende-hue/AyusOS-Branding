@@ -141,6 +141,22 @@ def main():
         return
     record=json.loads(state.read_text())
     if record.get("phase")=="complete":return
+    if record.get("phase")=="restored":
+        LOG.extend(record["log"])
+        boot_id=Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+        assert boot_id!=record["restored_boot_id"]
+        actual={g+"/"+k:effective_kde(g,k) for g,k in (("General","ColorScheme"),("KDE","LookAndFeelPackage"),("Icons","Theme"),("General","AccentColor"))}
+        assert actual==record["effective_before"],(actual,record["effective_before"])
+        assert backend.journal() is None
+        assert Config((backend.config/"kdeglobals").read_bytes()).vals("BrandingLab")["UnrelatedMarker"]=="preserve"
+        assert panel_widgets(record["secondary"])==record["widgets"]
+        assert panel_values()[record["secondary"]].get("location")==record["panel"].get("location")
+        assert hash_system()==record["baseline"]
+        log("REAL_RESTORATION_PERSISTENCE_PASS")
+        state.write_text(json.dumps({"phase":"complete","log":LOG}))
+        stage("recovered")
+        post("/result",{"ok":True,"distro":"arch","log":LOG})
+        return
     assert record["phase"]=="applied"
     LOG.extend(record["log"])
     new_boot_id=Path("/proc/sys/kernel/random/boot_id").read_text().strip()
@@ -153,9 +169,10 @@ def main():
     # KDE removes explicit values when they match the look-and-feel defaults.
     # Check its actual resolved values instead of requiring a redundant line.
     assert effective.stdout.strip()==SCHEME
-    assert effective_kde("KDE","LookAndFeelPackage")==THEME
+    assert effective_kde("KDE","LookAndFeelPackage")==record["effective_before"]["KDE/LookAndFeelPackage"]
     assert effective_kde("Icons","Theme")==ICON
-    assert effective_kde("General","AccentColor")=="25,181,121"
+    assert effective_kde("General","AccentColor")=="0,0,0,0"
+    assert effective_kde("General","ColorSchemeHash")==hashlib.sha1((backend.data/"color-schemes"/(SCHEME+".colors")).read_bytes()).hexdigest()
     assert current.vals("Colors:Window").get("BackgroundNormal")=="32,35,38"
     log("EFFECTIVE_KDE_SCHEME_PERSISTED")
     assert current.vals("BrandingLab")["UnrelatedMarker"]=="preserve"
@@ -178,9 +195,11 @@ def main():
     assert panel_widgets(record["secondary"])==record["widgets"]
     assert hash_system()==record["baseline"]
     log("REAL_PLASMA_RESTORE_PASS")
-    state.write_text(json.dumps({"phase":"complete","log":LOG}))
+    record.update(phase="restored",restored_boot_id=new_boot_id,log=LOG)
+    state.write_text(json.dumps(record))
     window.hide();QTest.qWait(1200);stage("restored")
-    post("/result",{"ok":True,"distro":"arch","log":LOG})
+    os.sync()
+    (Path.home()/".branding-vm-reboot").touch()
     window.close()
 
 try:
