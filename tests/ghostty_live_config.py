@@ -43,13 +43,16 @@ with tempfile.TemporaryDirectory() as tmp:
     (ghost/"personal-colors").write_text("background = 123456\nforeground = ffffff\n")
     before=effective(env)
     assert color(before,"background")=="123456",before.get("background")
-    assert float(before["font-size"])==16,before.get("font-size")
+    # The actual Ghostty version determines precedence when both names exist.
+    # Preserve the measured user setting, not an assumption about precedence.
+    original_font=float(before["font-size"])
+    assert original_font in (14,16),before.get("font-size")
     app=Branding(home=home, config=config, data=home/".local/share",state=home/".local/state",session=LabSession())
     app.apply_ghostty()
     after=effective(env)
     assert color(after,"background")=="071813",after.get("background")
     assert color(after,"foreground")=="e0f6ec",after.get("foreground")
-    assert float(after["font-size"])==16,after.get("font-size")
+    assert float(after["font-size"])==original_font,after.get("font-size")
     assert (ghost/"config.ghostty").read_bytes()==modern
     print("GHOSTTY_REAL_EFFECTIVE_PALETTE_PASS")
     app.restore()
@@ -57,5 +60,5 @@ with tempfile.TemporaryDirectory() as tmp:
     assert (ghost/"config.ghostty").read_bytes()==modern
     restored=effective(env)
     assert color(restored,"background")=="123456",restored.get("background")
-    assert float(restored["font-size"])==16,restored.get("font-size")
+    assert float(restored["font-size"])==original_font,restored.get("font-size")
     print("GHOSTTY_REAL_RESTORE_PASS")
