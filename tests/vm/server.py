@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 root=Path(sys.argv[1])
 root.mkdir(parents=True,exist_ok=True)
-STAGES={"before","applied","restored","recovered"}
+STAGES={"before","applied","icons","restored","recovered"}
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/ack/") and self.path[5:] in STAGES and (root/("ack-"+self.path[5:])).is_file():

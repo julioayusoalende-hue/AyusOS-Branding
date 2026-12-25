@@ -16,6 +16,7 @@ sys.path.insert(0,"/usr/lib/ayusos-branding")
 from PySide6.QtCore import QEventLoop,QTimer,Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication,QMessageBox
+from PySide6.QtGui import QIcon
 from ayusos_branding.core import Branding, Config, LAYOUT, SHELL, SCHEME, THEME, ICON
 from ayusos_branding.gui import Window
 
@@ -107,11 +108,28 @@ def main():
         window.panel.setChecked(True)
         window.gallery.setCurrentIndex(window.gallery.findData("madrid-gran-via"))
         window.hide();QTest.qWait(700);stage("before");window.show();QTest.qWait(400)
-        with patch.object(QMessageBox,"question",return_value=QMessageBox.Yes):
-            QTest.mouseClick(window.apply,Qt.LeftButton);wait_idle(window)
+        # Reproduce an already-applied 0.1.2 installation using the exact
+        # published old package in an isolated import directory. The system
+        # has 0.1.3 installed, and we exercise its actual update-icons button.
+        old=subprocess.run([sys.executable,"-I","-c","import sys; sys.path.insert(0,'/opt/ayusos-old/usr/lib/ayusos-branding'); from ayusos_branding.core import Branding; from ayusos_branding import __version__; assert __version__=='0.1.2'; print(Branding().apply(panel=True,slug='madrid-gran-via'))"],check=True,capture_output=True,text=True,timeout=180)
+        log("ORIGINAL_012_APPLIED="+old.stdout.strip())
+        theme=backend.data/"icons"/ICON
+        assert not (theme/"48x48/places/inode-directory.svg").exists()
+        assert not (theme/"48x48/apps/org.kde.dolphin.svg").exists()
+        journal=(backend.state/"active.json").read_bytes()
+        configs={k:(backend.config/k).read_bytes() for k in backend.journal()[0] if (backend.config/k).is_file()}
+        window.refresh_status()
+        assert window.icons.isEnabled(),window.status.text()
+        QTest.mouseClick(window.icons,Qt.LeftButton);wait_idle(window)
         log(window.status.text())
+        assert "actualizados" in window.status.text().lower(),window.status.text()
+        assert (backend.state/"active.json").read_bytes()==journal
+        assert {k:(backend.config/k).read_bytes() for k in configs}==configs
+        assert (theme/"48x48/places/inode-directory.svg").is_file()
+        assert (theme/"48x48/apps/org.kde.dolphin.svg").is_file()
+        log("REAL_012_ICON_MIGRATION_PASS")
         assert backend.journal() is not None and backend.session.active()
-        assert "aplicado" in window.status.text().lower()
+        assert "actualizados" in window.status.text().lower()
         assert set(existing)<=set(panel_values())
         assert panel_values()[secondary].get("location")==original.get("location")
         assert panel_widgets(secondary)==widgets
@@ -179,6 +197,25 @@ def main():
     assert panel_values()[record["secondary"]].get("location")==record["panel"].get("location")
     assert panel_widgets(record["secondary"])==record["widgets"]
     log("REAL_PLASMA_PERSISTENCE_PASS")
+    # Verify actual rendered icons with the effective theme in a fresh KDE
+    # session, not merely the existence of SVG files.
+    log("QT_ICON_THEME="+QIcon.themeName())
+    assert QIcon.themeName()==ICON,QIcon.themeName()
+    for icon_name in ("folder","inode-directory","user-home","folder-documents","folder-open","org.kde.dolphin","dolphin"):
+        for size in (32,48,64):
+            icon=QIcon.fromTheme(icon_name)
+            assert not icon.isNull(),icon_name
+            img=icon.pixmap(size,size).toImage()
+            pixels={img.pixelColor(x,y).name() for y in range(img.height()) for x in range(img.width()) if img.pixelColor(x,y).alpha()>200}
+            assert "#16a085" in pixels or "#12806a" in pixels,(icon_name,size,sorted(pixels))
+            assert not {"#5294e2","#4877b1","#127bdc","#1f6394"} & pixels,(icon_name,size)
+        log("REAL_ICON_TEAL:"+icon_name)
+    for name in ("Documents","Games","Proyectos"):
+        (Path.home()/name).mkdir(exist_ok=True)
+    subprocess.Popen(["/usr/bin/dolphin","--new-window",str(Path.home())],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    QTest.qWait(5000)
+    stage("icons")
+    log("REAL_DOLPHIN_ICON_THEME_PASS")
     window=Window(backend);window.show();QTest.qWait(500)
     assert window.restore.isEnabled()
     replies=iter([QMessageBox.Yes,QMessageBox.Cancel])

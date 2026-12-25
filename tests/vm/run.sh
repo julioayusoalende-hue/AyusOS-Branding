@@ -7,8 +7,11 @@ test -c /dev/kvm
 rootdir="$PWD"
 distro=${DISTRO:-arch}
 case "$distro" in arch|cachyos|endeavouros|manjaro) ;; *) exit 2;; esac
-package="$rootdir/lab-package/ayusos-branding-0.1.2-1-any.pkg.tar.zst"
-printf '%s  %s\n' 88ebf1dd12a5ac38b751983f949fd445d77a3da98a1bdc050f176a2a701a2ce8 "$package" | sha256sum --strict -c
+package="$rootdir/lab-package/ayusos-branding-0.1.3-1-any.pkg.tar.zst"
+printf '%s  %s\n' "$EXPECTED_NEW_SHA" "$package" | sha256sum --strict -c
+oldpackage=/tmp/ayusos-branding-0.1.2.pkg.tar.zst
+curl -fsSL --retry 3 https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/download/v0.1.2/ayusos-branding-0.1.2-1-any.pkg.tar.zst -o "$oldpackage"
+printf '%s  %s\n' 88ebf1dd12a5ac38b751983f949fd445d77a3da98a1bdc050f176a2a701a2ce8 "$oldpackage" | sha256sum --strict -c
 guest=$(mktemp -d /tmp/branding-guest.XXXXXX)
 results="$rootdir/vm-results"
 mkdir -p "$results"
@@ -31,7 +34,7 @@ kernel_file=vmlinuz-linux
 initrd_file=initramfs-linux.img
 if [[ "$distro" == arch ]]; then
   mount --bind "$guest" "$guest"
-  pacstrap -K -c -P "$guest" base linux plasma-desktop plasma-workspace sddm xorg-server mesa noto-fonts papirus-icon-theme pyside6 python curl konsole qt6-tools
+  pacstrap -K -c -P "$guest" base linux plasma-desktop plasma-workspace sddm xorg-server mesa noto-fonts papirus-icon-theme pyside6 python curl konsole qt6-tools dolphin
   test -r "$guest/etc/pacman.conf"
   sed -i '/^DisableSandboxNetwork$/d' "$guest/etc/pacman.conf"
 else
@@ -136,6 +139,9 @@ install -Dm644 "$package" "$guest/opt/ayusos-vm-lab/ayusos-branding.pkg.tar.zst"
 arch-chroot "$guest" test -r /opt/ayusos-vm-lab/ayusos-branding.pkg.tar.zst
 arch-chroot "$guest" pacman -U --noconfirm /opt/ayusos-vm-lab/ayusos-branding.pkg.tar.zst
 arch-chroot "$guest" pacman -Qkk ayusos-branding
+mkdir -p "$guest/opt/ayusos-old"
+bsdtar -xf "$oldpackage" -C "$guest/opt/ayusos-old" usr/lib/ayusos-branding
+ test -f "$guest/opt/ayusos-old/usr/lib/ayusos-branding/ayusos_branding/core.py"
 arch-chroot "$guest" useradd -m -G video,render,users -s /bin/bash lab
 # A disposable VM account, not any existing person's password.
 printf 'lab:branding-test-only\n' | arch-chroot "$guest" chpasswd
@@ -218,7 +224,7 @@ qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 4096 \
   -serial "file:$results/serial.log" >"$results/qemu.log" 2>&1 &
 vm=$!
 for attempt in $(seq 1 120); do
-  for stage in before applied restored recovered; do
+  for stage in before applied icons restored recovered; do
     if [[ -f "$results/stage-$stage" && ! -f "$results/ack-$stage" ]]; then
       python - "$qmp" "$results/$stage.ppm" <<'PY'
 import json,socket,sys
@@ -245,6 +251,8 @@ PY
 import json,sys
 d=json.load(open(sys.argv[1]));assert d["ok"] and "REAL_PLASMA_APPLY_PASS" in d["log"] and "REAL_PLASMA_RESTORE_PASS" in d["log"],d
 assert "REAL_PLASMA_PERSISTENCE_PASS" in d["log"] and "REAL_SECONDARY_PANEL_PASS" in d["log"] and "REAL_RESTORATION_PERSISTENCE_PASS" in d["log"],d
+assert "REAL_012_ICON_MIGRATION_PASS" in d["log"] and "REAL_DOLPHIN_ICON_THEME_PASS" in d["log"],d
+assert all("REAL_ICON_TEAL:"+name in d["log"] for name in ("folder","inode-directory","user-home","folder-documents","folder-open","org.kde.dolphin","dolphin")),d
 PY
     echo REAL_BRANDING_PERSISTENCE_VM_PASS
     exit 0

@@ -1,7 +1,7 @@
-name: Persistencia y panel secundario en Plasma real
+name: Validar iconos teal y migración 0.1.2 en Plasma real
 on:
   push:
-    branches: [ci/persistence-panels]
+    branches: [ci/teal-icons]
     paths: ['.github/workflows/plasma-vm.yml', 'tests/vm/**']
   workflow_dispatch:
 permissions:
@@ -30,17 +30,18 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: ayusos-branding-paquete-experimental
-          run-id: 51802169563
+          run-id: 51836548510
           github-token: ${{ github.token }}
           path: lab-package
       - name: Preparar invitado de la distribución y validar Plasma real
         env:
           DISTRO: ${{ matrix.distro }}
+          EXPECTED_NEW_SHA: aefc76ed2dc5eb17e37cf79d14e9e090f93305f9f14478447a10e74941c9766e
         run: bash tests/vm/run.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: plasma-persistencia-panel-secundario
+          name: plasma-iconos-migracion
           path: vm-results/
           retention-days: 7
           if-no-files-found: ignore
