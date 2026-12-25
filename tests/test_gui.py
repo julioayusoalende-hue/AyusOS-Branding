@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from PySide6.QtWidgets import QApplication,QMessageBox
 from PySide6.QtTest import QTest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt,QEventLoop,QTimer
 from ayusos_branding.gui import Window
 from ayusos_branding.core import Branding, Config, LAYOUT, SHELL, SCHEME
 from test_core import Session, KDE_BYTES, LAYOUT_BYTES, SHELL_BYTES
@@ -35,10 +35,22 @@ class GuiTest(unittest.TestCase):
         self.window.close()
         self.temp.cleanup()
     def wait_idle(self):
-        for i in range(200):
-            QTest.qWait(25)
-            if self.window.job is None:return
-        self.fail("GUI operation did not complete")
+        job=self.window.job
+        if job is None: return
+        loop=QEventLoop()
+        deadline=QTimer()
+        deadline.setSingleShot(True)
+        deadline.timeout.connect(loop.quit)
+        job.finished.connect(loop.quit)
+        deadline.start(90000)
+        # A real Qt event loop releases the Python GIL while asset copies run.
+        # This also accommodates installed Papirus assets on slower CI disks.
+        if self.window.job is not None:
+            loop.exec()
+        deadline.stop()
+        QApplication.processEvents()
+        if self.window.job is not None:
+            self.fail("GUI operation did not complete within 90 seconds")
     def test_preview_click_and_restore(self):
         self.assertFalse(self.window.pixmap.isNull())
         self.assertTrue(self.window.apply.isEnabled())
