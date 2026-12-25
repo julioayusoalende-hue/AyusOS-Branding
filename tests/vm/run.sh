@@ -7,8 +7,8 @@ test -c /dev/kvm
 rootdir="$PWD"
 distro=${DISTRO:-arch}
 case "$distro" in arch|cachyos|endeavouros|manjaro) ;; *) exit 2;; esac
-package="$rootdir/lab-package/ayusos-branding-0.1.0-2-any.pkg.tar.zst"
-printf '%s  %s\n' 598018947050b171d8b83d90951c0bcfa41b656347de8763d1ff65dadc66def1 "$package" | sha256sum --strict -c
+package="$rootdir/lab-package/ayusos-branding-0.1.1-1-any.pkg.tar.zst"
+printf '%s  %s\n' 84f6cffe8e4cca195cae59f07f6f169413856b526dac94448355b46df472efe3 "$package" | sha256sum --strict -c
 guest=$(mktemp -d /tmp/branding-guest.XXXXXX)
 results="$rootdir/vm-results"
 mkdir -p "$results"
@@ -116,6 +116,12 @@ else
     grep -Eq '^Server[[:space:]]*=' "$guest/opt/ayusos-vm-lab/mirrors/eos-mirrorlist"
     install -m644 "$guest/opt/ayusos-vm-lab/mirrors/arch-mirrorlist" "$guest/etc/pacman.d/mirrorlist"
     install -m644 "$guest/opt/ayusos-vm-lab/mirrors/eos-mirrorlist" "$guest/etc/pacman.d/endeavouros-mirrorlist"
+  fi
+  # The old EndeavourOS ISO contains Plasma 6.7's X11 session, which conflicts
+  # with the current Plasma 6.8 Wayland desktop. Remove just this obsolete
+  # session package from the disposable guest before its full upgrade.
+  if [[ "$distro" == endeavouros ]] && arch-chroot "$guest" pacman -Q plasma-x11-session >/dev/null 2>&1; then
+    arch-chroot "$guest" pacman -R --noconfirm plasma-x11-session
   fi
   # Install prerequisites from the derivative's own verified repositories.
   arch-chroot "$guest" pacman -Syu --noconfirm --needed "$kernel" mkinitcpio pyside6 papirus-icon-theme sddm xorg-server mesa noto-fonts python curl konsole

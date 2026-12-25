@@ -30,7 +30,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: ayusos-branding-paquete-experimental
-          run-id: 51791239529
+          run-id: 51793948612
           github-token: ${{ github.token }}
           path: lab-package
       - name: Preparar invitado de la distribución y validar Plasma real
