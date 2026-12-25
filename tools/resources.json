@@ -1,0 +1,152 @@
+{
+  "AyusOSRolling.colors": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/archiso/airootfs/usr/share/color-schemes/AyusOSRolling.colors",
+    "git_blob": "901bc8697dbdf200bf9c61e3171d4b43b4acda70",
+    "bytes": 3916
+  },
+  "ayusos-inicio.png": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/archiso/airootfs/usr/local/share/icons/AyusOS/128x128/apps/ayusos-inicio.png",
+    "git_blob": "1310d9ee51ef65552a777bd9af21ee200af70c4f",
+    "bytes": 19644
+  },
+  "desktop-preview.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/archiso/airootfs/usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop/contents/previews/fullscreenpreview.jpg",
+    "git_blob": "2b6285df25bd9ade11c7977ba39bbf52eece4a93",
+    "bytes": 126156
+  },
+  "panel.ini": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/control-center/profile.ini",
+    "git_blob": "665f0acd0006e82cba56c3b767f4a695a01c2231",
+    "bytes": 3091
+  },
+  "ghostty-AyusOS": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/themes/AyusOS",
+    "git_blob": "340dd389e721c9e5196adeaebd7e5066b1a5affa",
+    "bytes": 488
+  },
+  "upstream-defaults": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/archiso/airootfs/usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop/contents/defaults",
+    "git_blob": "7685348af0e6d8b777ef8cc62ea30789de66ba1e",
+    "bytes": 408
+  },
+  "wallpapers/cumbre-de-jade-claro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/cumbre-de-jade/claro.jpg",
+    "git_blob": "ef554a952996d35cc89fe865b86c421a0d6e10dd",
+    "bytes": 1877815
+  },
+  "wallpapers/cumbre-de-jade-oscuro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/cumbre-de-jade/oscuro.jpg",
+    "git_blob": "1b576394af9d55aec510e280b08a1c1d673ee902",
+    "bytes": 1794771
+  },
+  "wallpapers/anillo-de-bruma-claro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/anillo-de-bruma/claro.jpg",
+    "git_blob": "071d3f945d0d23172fc4b932ef53c9926bd5fa79",
+    "bytes": 384045
+  },
+  "wallpapers/anillo-de-bruma-oscuro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/anillo-de-bruma/oscuro.jpg",
+    "git_blob": "8c703fd31b07fab0469a220b8eedb043f87c8896",
+    "bytes": 290209
+  },
+  "wallpapers/blason-ayuso-claro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/blason-ayuso/claro.jpg",
+    "git_blob": "8a504972214655b551726dc0605f0f339e3e5a7a",
+    "bytes": 656379
+  },
+  "wallpapers/blason-ayuso-oscuro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/blason-ayuso/oscuro.jpg",
+    "git_blob": "9ac6a72a86a5af5c1ea44398718dc5a48012d909",
+    "bytes": 651418
+  },
+  "wallpapers/costa-del-flysch-claro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/costa-del-flysch/claro.jpg",
+    "git_blob": "1cfc035c0bd882d147134d373a044d128d511bdd",
+    "bytes": 772328
+  },
+  "wallpapers/costa-del-flysch-oscuro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/costa-del-flysch/oscuro.jpg",
+    "git_blob": "02d3105349f260eb43e6462426b151587d759761",
+    "bytes": 604497
+  },
+  "wallpapers/falla-de-jade-claro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/falla-de-jade/claro.jpg",
+    "git_blob": "46c7b9eb0351759b7ec8fdfbd58bb799f8046013",
+    "bytes": 361720
+  },
+  "wallpapers/falla-de-jade-oscuro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/falla-de-jade/oscuro.jpg",
+    "git_blob": "e622e5bcab103a9f8be75612f50c47816b4e477a",
+    "bytes": 403269
+  },
+  "wallpapers/lavanda-de-la-alcarria-claro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/lavanda-de-la-alcarria/claro.jpg",
+    "git_blob": "292c1d332babf7e36b3a79263c968da0605905a5",
+    "bytes": 817318
+  },
+  "wallpapers/lavanda-de-la-alcarria-oscuro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/lavanda-de-la-alcarria/oscuro.jpg",
+    "git_blob": "9ea667a0879a67af240f38aa83e79633a721d141",
+    "bytes": 698390
+  },
+  "wallpapers/madrid-gran-via-claro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/madrid-gran-via/claro.jpg",
+    "git_blob": "bab6f19edbe881a24ec5c1b1fe832081c45fb395",
+    "bytes": 818707
+  },
+  "wallpapers/madrid-gran-via-oscuro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/madrid-gran-via/oscuro.jpg",
+    "git_blob": "71ca73a70c5ef7892ca0346f841e5888d5f004ed",
+    "bytes": 824189
+  },
+  "wallpapers/patio-de-azahar-claro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/patio-de-azahar/claro.jpg",
+    "git_blob": "5004277356342c821c6aeb62e8b3e8bf27cead98",
+    "bytes": 1009305
+  },
+  "wallpapers/patio-de-azahar-oscuro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/patio-de-azahar/oscuro.jpg",
+    "git_blob": "2cc9d153632dfa8f4590ba44a38fb1bff5698395",
+    "bytes": 830401
+  },
+  "wallpapers/pulso-de-terminal-claro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/pulso-de-terminal/claro.jpg",
+    "git_blob": "6f5efe6bf471acd6f0a2ed718b8e00af8ec41ae1",
+    "bytes": 713586
+  },
+  "wallpapers/pulso-de-terminal-oscuro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/pulso-de-terminal/oscuro.jpg",
+    "git_blob": "f5854adc4f5ed170e300b3b485299a24c4b364a4",
+    "bytes": 726181
+  },
+  "wallpapers/teide-de-obsidiana-claro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/teide-de-obsidiana/claro.jpg",
+    "git_blob": "195d0aac34289767ef91eea41b78f95b3c7081be",
+    "bytes": 822095
+  },
+  "wallpapers/teide-de-obsidiana-oscuro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/teide-de-obsidiana/oscuro.jpg",
+    "git_blob": "402a4598cedeaee286661b6ded01fbf65ff05185",
+    "bytes": 630344
+  },
+  "wallpapers/tempestad-claro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/tempestad/claro.jpg",
+    "git_blob": "c2ce6eafee761bb50ff0f8d8d29143cc9295fb81",
+    "bytes": 1624106
+  },
+  "wallpapers/tempestad-oscuro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/tempestad/oscuro.jpg",
+    "git_blob": "6c7559af6f2de12e41132eb5e419d58de39a9c13",
+    "bytes": 1447658
+  },
+  "wallpapers/templario-claro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/templario/claro.jpg",
+    "git_blob": "8fb7bfcd3a2a4f0a471a317247914031b938ec7a",
+    "bytes": 1624890
+  },
+  "wallpapers/templario-oscuro.jpg": {
+    "url": "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/a6930227824adbe62e987452a10f3b6b26b524f2/branding/wallpapers/templario/oscuro.jpg",
+    "git_blob": "6390bbf83af37730e7b20012de769db7b766e69e",
+    "bytes": 1335295
+  }
+}

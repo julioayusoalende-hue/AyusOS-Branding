@@ -1,2 +1,64 @@
-# AyusOS-Branding
-Personalización visual independiente y reversible de AyusOS para KDE Plasma 6 en Arch Linux y sus derivadas. Proyecto en desarrollo.
+# AyusOS Branding
+
+**Tu distribución, con la identidad visual de AyusOS.**
+
+Aplicación independiente en español para personalizar KDE Plasma 6 en Arch Linux y sus distribuciones derivadas. No instala AyusOS, no sustituye el sistema operativo ni transforma sus repositorios. Reutiliza el aspecto de AyusOS Rolling, conservando el trabajo y la configuración de la distribución anfitriona.
+
+> **0.1.0 · prototipo de desarrollo.** Las pruebas automatizadas realizan cambios reales sobre una configuración de usuario desechable y utilizan una sesión simulada de Plasma. El recorrido gráfico aplica y restaura esos archivos con Qt real. Todavía no se ha validado en una sesión Plasma 6 instalada, por lo que no se recomienda usarlo en un escritorio de trabajo sin probarlo primero en una VM.
+
+![Interfaz del prototipo](docs/preview.png)
+
+## Funciones
+
+- Tema de AyusOS: colores, estilo Breeze, iconos Papirus con detalles teal (si los aporta el paquete instalado), bordes de ventana y tipografía Noto cuando está disponible.
+- Doce parejas de fondos de Rolling en resolución original, con vista previa y selección de la variante clara u oscura.
+- Panel opcional: flotante, parte inferior, grosor de AyusOS y menú con icono propio cuando se selecciona también el tema. **Conserva** los widgets, lanzadores, actividades y pantallas del usuario; no reemplaza el escritorio completo.
+- Paleta de Ghostty disponible con un nombre independiente, sin cambiar la configuración de la terminal.
+- Copia previa y restauración en tres vías. Se conservan los cambios posteriores no relacionados, y los conflictos se muestran antes de sustituir la copia exacta.
+- Todas las operaciones de apariencia funcionan sin privilegios y quedan limitadas a la cuenta actual. No modifica `/etc`, `/usr`, repositorios, paquetes, gestor de arranque, kernel, archivos personales ni identidad de la distribución.
+
+## Requisitos para probar en una VM
+
+KDE Plasma 6 en una sesión de usuario basada en Arch con el servicio de Plasma administrado por systemd en ejecución; Python 3.10 o posterior, PySide6 (paquete `pyside6` en Arch) y Papirus para la opción de tema. En instalaciones que no cumplen los requisitos la aplicación permite contemplar la galería, pero rechaza cambios para proteger la configuración.
+
+1. Extrae el directorio fuente con sus recursos. Si usas un clon del repositorio, ejecuta primero `python tools/fetch_assets.py`; recupera los archivos originales de una revisión fijada y comprueba su integridad.
+2. En la VM instala las dependencias desde el gestor de software de la propia distribución (no las instala la aplicación).
+3. Desde el directorio del proyecto, ejecuta:
+
+```bash
+python -m ayusos_branding
+```
+
+El paquete de prueba se puede construir desde el código fuente con la receta `packaging/PKGBUILD`: copiarla al directorio del proyecto como `PKGBUILD` y ejecutar `makepkg` como usuario, no como root. La receta está pendiente de validación en Arch. No se ofrece aún un paquete firmado ni una versión estable.
+
+## Seguridad y recuperación
+
+Antes de escribir preferencias, la aplicación comprueba la sesión y el formato de los archivos, instala recursos visuales bajo nombres propios en las rutas de usuario, toma el bloqueo exclusivo de la operación, detiene Plasma para evitar escrituras concurrentes, guarda un registro con las copias anteriores y aplica cambios a un conjunto fijo de archivos.
+
+Las copias se guardan bajo `$XDG_STATE_HOME/ayusos-branding` (por defecto, `~/.local/state/ayusos-branding`). Si se detectan configuraciones enlazadas, rutas fuera de la carpeta personal, recursos distintos con el mismo nombre o claves protegidas, se cancela la operación. Si se interrumpe durante un cambio, la copia se conserva para poder recuperar la apariencia.
+
+**Restaurar aspecto anterior** deshace los valores que cambió la aplicación y conserva los cambios no relacionados. Si hay un conflicto se ofrece la restauración exacta únicamente tras una confirmación adicional, conservando también una copia de los archivos actuales. Los recursos visuales quedan disponibles e inactivos después de restaurar; no se eliminan archivos del usuario. En la primera versión se restaura antes de aplicar una segunda apariencia para no perder la copia original.
+
+Para recuperar desde una terminal de Plasma, en la VM:
+
+```bash
+python -m ayusos_branding restaurar --confirmar
+```
+
+Usa `--exacta` únicamente si conoces la diferencia y deseas recuperar la copia completa de los archivos de apariencia afectados. No ejecutes estas operaciones como root.
+
+## Pruebas y próximos pasos
+
+```bash
+QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v
+```
+
+El laboratorio de Qt hace clic en aplicar, restaurar y cancelar; no toca el escritorio real. Falta la prueba en una instalación Plasma 6 de Arch y al menos dos derivadas (CachyOS, EndeavourOS o Manjaro), incluyendo sesiones Wayland/X11 si están disponibles, uno y varios monitores y reinicio de la sesión. También habrá que verificar recuperación tras interrumpir una aplicación real y el empaquetado con `makepkg`.
+
+Futuras versiones podrán añadir restauración de paneles completos como opción separada, adaptación a GNOME y Xfce y actualizaciones de recursos sin afectar al sistema anfitrión. La integración con AyusOS Software es un proyecto aparte.
+
+## Origen, recursos y licencias
+
+Los recursos visuales proceden del repositorio de AyusOS Linux, revisión [a6930227](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/a6930227824adbe62e987452a10f3b6b26b524f2), y se verifican con el manifiesto SHA-256 incluido. La aplicación es GPL-3.0-o-posterior. El esquema de colores conserva los créditos SPDX y su licencia LGPL-2.0-o-posterior. Papirus sigue siendo una dependencia separada del sistema, con su autoría y licencia originales. Consulte [LICENSE](LICENSE) y [THIRD-PARTY.md](THIRD-PARTY.md).
+
+[Web oficial de AyusOS](https://ayusos-linux.transparentjet17.chatgpt.site) · [AyusOS Rolling](https://github.com/julioayusoalende-hue/AyusOS-Rolling) · [Wiki](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki)

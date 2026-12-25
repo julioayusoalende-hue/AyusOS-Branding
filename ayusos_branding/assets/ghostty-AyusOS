@@ -1,0 +1,23 @@
+# AyusOS · Aurora
+background = 071813
+foreground = e0f6ec
+cursor-color = 69f6bc
+cursor-text = 071813
+selection-background = 205d50
+selection-foreground = f3fff9
+palette = 0=#172c28
+palette = 1=#ff837d
+palette = 2=#60e3a9
+palette = 3=#ffd185
+palette = 4=#83b9ff
+palette = 5=#d6a5ff
+palette = 6=#53dcd3
+palette = 7=#c6dfd6
+palette = 8=#799b91
+palette = 9=#ffa39e
+palette = 10=#94ffc4
+palette = 11=#ffe2a8
+palette = 12=#accfff
+palette = 13=#e8c9ff
+palette = 14=#94fff1
+palette = 15=#f2fff8

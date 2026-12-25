@@ -1,0 +1,217 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+import hashlib
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+
+from ayusos_branding.core import (
+    Branding, BrandingError, Conflict, Config, ASSETS, LAYOUT, SHELL,
+    SCHEME, THEME, ICON, pack_record, unpack_record, restore_merge, atomic,
+)
+
+class Session:
+    def __init__(self): self.running=True;self.stops=0;self.starts=0;self.fail_once=False;self.refreshes=0
+    def compatible(self, restoring=False, theme=False): pass
+    def active(self): return self.running
+    def stop(self): self.running=False;self.stops+=1
+    def start(self):
+        self.starts+=1
+        if self.fail_once:
+            self.fail_once=False;raise OSError("reinicio simulado")
+        self.running=True
+    def refresh(self): self.refreshes += 1
+
+LAYOUT_BYTES=b"""[Containments][1]
+plugin=org.kde.plasma.folder
+wallpaperplugin=org.kde.image
+lastScreen=0
+
+[Containments][1][Wallpaper][org.kde.image][General]
+Image=file:///mi-fondo.jpg
+FillMode=1
+
+[Containments][7]
+plugin=org.kde.panel
+location=3
+formfactor=3
+lastScreen=1
+
+[Containments][7][Applets][8]
+plugin=org.kde.plasma.kickoff
+
+[Containments][7][Applets][8][Configuration][General]
+icon=distro-original
+
+[Containments][7][Applets][9]
+plugin=org.kde.plasma.icontasks
+
+[Containments][7][Applets][9][Configuration][General]
+launchers=applications:org.kde.dolphin.desktop
+
+[Containments][7][General]
+AppletOrder=8;9
+"""
+SHELL_BYTES=b"[PlasmaViews][Panel 7]\nfloating=0\n[PlasmaViews][Panel 7][Defaults]\nthickness=35\n"
+KDE_BYTES=b"# Mi configuracion\n[General]\nColorScheme=BreezeLight\nfont=Personal\n[Icons]\nTheme=Original\n[Unrelated]\nkeep=yes\n"
+
+class CoreTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory()
+        self.home=Path(self.temp.name)
+        self.cfg=self.home/".config";self.cfg.mkdir()
+        (self.cfg/LAYOUT).write_bytes(LAYOUT_BYTES)
+        (self.cfg/SHELL).write_bytes(SHELL_BYTES)
+        (self.cfg/"kdeglobals").write_bytes(KDE_BYTES)
+        (self.cfg/"kdeglobals").chmod(0o640)
+        self.session=Session()
+        self.app=Branding(home=self.home,config=self.cfg,data=self.home/".local/share",state=self.home/".local/state",session=self.session)
+    def tearDown(self): self.temp.cleanup()
+    def raw(self,name): return (self.cfg/name).read_bytes()
+    def apply(self,**opts): return self.app.apply(**opts)
+    def assert_original(self):
+        self.assertEqual(self.raw("kdeglobals"),KDE_BYTES)
+        self.assertEqual(self.raw(LAYOUT),LAYOUT_BYTES)
+        self.assertEqual(self.raw(SHELL),SHELL_BYTES)
+        self.assertFalse((self.cfg/"kwinrc").exists())
+        self.assertEqual((self.cfg/"kdeglobals").stat().st_mode & 0o777,0o640)
+    def test_apply_and_exact_byte_restore(self):
+        self.apply(panel=True)
+        self.assertEqual(Config(self.raw("kdeglobals")).vals("General")["ColorScheme"],SCHEME)
+        self.assertEqual(Config(self.raw("kdeglobals")).vals("KDE")["LookAndFeelPackage"],THEME)
+        self.assertEqual(Config(self.raw("kdeglobals")).vals("Icons")["Theme"],ICON)
+        self.assertEqual(Config(self.raw("kdeglobals")).vals("Unrelated")["keep"],"yes")
+        layout=Config(self.raw(LAYOUT))
+        self.assertIn("org.ayusos.branding.cumbre-de-jade",layout.vals("Containments][1][Wallpaper][org.kde.image][General")["Image"])
+        self.assertEqual(layout.vals("Containments][7")["lastScreen"],"1")
+        self.assertEqual(layout.vals("Containments][7][Applets][9][Configuration][General")["launchers"],"applications:org.kde.dolphin.desktop")
+        self.assertEqual(layout.vals("Containments][7")["location"],"4")
+        self.assertEqual(Config(self.raw(SHELL)).vals("PlasmaViews][Panel 7][Defaults")["thickness"],"44")
+        self.assertIsNotNone(self.app.journal())
+        self.app.restore()
+        self.assert_original()
+        self.assertIsNone(self.app.journal())
+    def test_wallpaper_only_no_theme_or_panel(self):
+        self.apply(theme=False,wallpaper=True,slug="templario",variant="claro")
+        self.assertEqual(self.raw("kdeglobals"),KDE_BYTES)
+        self.assertEqual(self.raw(SHELL),SHELL_BYTES)
+        self.assertIn(b"images/2560x1440.jpg",self.raw(LAYOUT))
+        self.app.restore()
+        self.assert_original()
+    def test_theme_only_preserves_layout(self):
+        self.apply(theme=True,wallpaper=False)
+        self.assertEqual(self.raw(LAYOUT),LAYOUT_BYTES)
+        self.assertEqual(self.raw(SHELL),SHELL_BYTES)
+        self.app.restore()
+        self.assert_original()
+    def test_panel_only_preserves_widget_list(self):
+        self.apply(theme=False,wallpaper=False,panel=True)
+        self.assertEqual(Config(self.raw(LAYOUT)).vals("Containments][7][General")["AppletOrder"],"8;9")
+        self.assertEqual(Config(self.raw(LAYOUT)).vals("Containments][7][Applets][8][Configuration][General")["icon"],"distro-original")
+        self.app.restore();self.assert_original()
+    def test_ghostty_keeps_existing_personal_config(self):
+        p=self.cfg/"ghostty";p.mkdir()
+        (p/"config").write_text("theme = personal\n")
+        result=self.apply(theme=False,wallpaper=False,ghostty=True)
+        self.assertEqual((p/"config").read_text(),"theme = personal\n")
+        self.assertTrue((p/"themes/AyusOSBranding").is_file())
+        self.assertIn("disponible",result)
+        self.assertEqual(self.session.stops,0)
+    def test_state_conflict_preserves_later_setting(self):
+        self.apply()
+        p=self.cfg/"kdeglobals"
+        p.write_bytes(p.read_bytes().replace(b"ColorScheme=AyusOSBranding",b"ColorScheme=MyNewTheme"))
+        altered=p.read_bytes()
+        with self.assertRaises(Conflict): self.app.restore()
+        self.assertEqual(p.read_bytes(),altered)
+        self.assertIsNotNone(self.app.journal())
+        self.assertTrue(self.session.active())
+        self.app.restore(exact=True)
+        self.assert_original()
+        self.assertTrue(list(self.app.state.glob("restore-*.json")))
+    def test_merge_retains_unrelated_changes_same_group(self):
+        self.apply()
+        p=self.cfg/"kdeglobals"
+        p.write_bytes(p.read_bytes().replace(b"[General]\n",b"[General]\nNewKey=preserve\n"))
+        self.app.restore()
+        c=Config(p.read_bytes())
+        self.assertEqual(c.vals("General")["NewKey"],"preserve")
+        self.assertEqual(c.vals("General")["ColorScheme"],"BreezeLight")
+    def test_apply_twice_preserves_original_snapshot(self):
+        self.apply()
+        before=(self.app.state/"active.json").read_bytes()
+        with self.assertRaises(BrandingError): self.apply(slug="templario")
+        self.assertEqual((self.app.state/"active.json").read_bytes(),before)
+    def test_no_service_no_writes(self):
+        self.session.running=False
+        with self.assertRaises(BrandingError): self.apply()
+        self.assert_original()
+    def test_failure_after_writes_recovers(self):
+        self.session.fail_once=True
+        with self.assertRaises(OSError): self.apply(panel=True)
+        self.assert_original()
+        self.assertTrue(self.session.active())
+        self.assertIsNone(self.app.journal())
+    def test_symlink_config_rejected(self):
+        target=self.home/"target";target.write_text("unchanged")
+        (self.cfg/"kwinrc").symlink_to(target)
+        with self.assertRaises(OSError): self.apply()
+        self.assertEqual(target.read_text(),"unchanged")
+        self.assertEqual(self.session.stops,0)
+    def test_hardlink_rejected(self):
+        target=self.home/"target";target.write_text("unchanged")
+        os.link(target,self.cfg/"kwinrc")
+        with self.assertRaises(BrandingError): self.apply()
+        self.assertEqual(target.read_text(),"unchanged")
+        self.assertEqual(self.session.stops,0)
+    def test_symlink_asset_dir_rejected(self):
+        elsewhere=self.home/"elsewhere";elsewhere.mkdir()
+        self.app.data.mkdir(parents=True)
+        (self.app.data/"icons").symlink_to(elsewhere,target_is_directory=True)
+        with self.assertRaises(BrandingError): self.apply()
+        self.assertFalse(list(elsewhere.iterdir()))
+        self.assert_original()
+    def test_resource_collision_refuses(self):
+        target=self.app.data/"color-schemes/AyusOSBranding.colors"
+        target.parent.mkdir(parents=True);target.write_text("personal")
+        with self.assertRaises(BrandingError): self.apply()
+        self.assertEqual(target.read_text(),"personal")
+        self.assert_original()
+    def test_blocked_duplicate_or_immutable(self):
+        for bad in (b"[General]\nColorScheme=x\nColorScheme=y\n",
+                    b"[General]\nColorScheme[$i]=x\n",
+                    b"[General][$i]\nColorScheme=x\n"):
+            (self.cfg/"kdeglobals").write_bytes(bad)
+            with self.assertRaises(BrandingError): self.apply()
+            self.assertEqual((self.cfg/"kdeglobals").read_bytes(),bad)
+        self.assertEqual(self.session.stops,0)
+    def test_invalid_slug(self):
+        with self.assertRaises(BrandingError): self.apply(slug="../../outside")
+        self.assert_original()
+    def test_missing_desktop_refuses(self):
+        (self.cfg/LAYOUT).write_bytes(b"[Containments][1]\nplugin=unknown\n")
+        with self.assertRaises(BrandingError): self.apply()
+        self.assertEqual(self.session.stops,0)
+    def test_pending_journal_recovery(self):
+        self.apply()
+        a,b,status=self.app.journal()
+        atomic(self.app.state/"active.json",pack_record(a,b,"prepared"))
+        self.session.running=False
+        self.app.restore()
+        self.assert_original()
+        self.assertTrue(self.session.active())
+    def test_record_corrupt_and_wrong_filename(self):
+        with self.assertRaises(BrandingError): unpack_record(b'{}')
+        with self.assertRaises(BrandingError): unpack_record(pack_record({"../../out":b"no"},{"../../out":b"yes"}))
+    def test_lock_excludes_other_operation(self):
+        with self.app.lock():
+            with self.assertRaises(BrandingError): self.apply()
+        self.assert_original()
+    def test_assets_manifest(self):
+        manifest=json.loads((ASSETS/"manifest.json").read_text())
+        self.assertEqual(sum(name.startswith("wallpapers/") for name in manifest),24)
+        for name,value in manifest.items():
+            self.assertEqual(hashlib.sha256(self.app.asset(name)).hexdigest(),value)
+
+if __name__=="__main__": unittest.main()

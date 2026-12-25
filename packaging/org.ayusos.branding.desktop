@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=AyusOS Branding
+GenericName=Desktop appearance
+GenericName[es]=Apariencia del escritorio
+Comment=Apply or restore the AyusOS desktop appearance
+Comment[es]=Aplica o restaura la apariencia de AyusOS
+Exec=ayusos-branding
+Icon=org.ayusos.branding
+Terminal=false
+Categories=Settings;DesktopSettings;Qt;
+Keywords=Plasma;AyusOS;theme;appearance;wallpaper;tema;fondos;
+StartupNotify=true

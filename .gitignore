@@ -1,0 +1,14 @@
+.venv/
+.test-cache/
+__pycache__/
+*.egg-info/
+build/
+dist/
+src/
+pkg/
+*.pkg.tar.*
+*.log
+# Los recursos pesados se materializan desde la revisión propia fijada.
+ayusos_branding/assets/wallpapers/
+ayusos_branding/assets/desktop-preview.jpg
+ayusos_branding/assets/ayusos-inicio.png
