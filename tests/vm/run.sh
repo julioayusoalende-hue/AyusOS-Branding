@@ -46,7 +46,7 @@ else
       initrd_file=initramfs-linux-cachyos.img
       ;;
     endeavouros)
-      url=https://ftp.rz.tu-bs.de/pub/mirror/endeavouros/iso/EndeavourOS_Titan-Nova-2026.08.15.iso
+      url=https://mirror.accum.se/mirror/endeavouros/iso/EndeavourOS_Titan-Nova-2026.08.15.iso
       expected=3f83bd745e9d5d518bdf6fc9a24092fb5347da449a6e109c6572bf999097b8b548c4cf1848fdfb3c7c2823f558c3f5b51a127060d9c5b81b9ad89b4041bee7fa
       algorithm=sha512sum
       ;;
@@ -62,7 +62,7 @@ else
       ;;
   esac
   printf '%s\n' "$url" > "$results/iso-source"
-  curl -fL --retry 2 --connect-timeout 30 --max-time 1200 "$url" -o "$iso"
+  curl -fL --http1.1 --retry 2 --retry-all-errors --connect-timeout 30 --max-time 1200 "$url" -o "$iso"
   printf '%s  %s\n' "$expected" "$iso" | "$algorithm" --strict -c
   bsdtar -tf "$iso" > "$results/iso-files.txt"
   extract=$(mktemp -d /tmp/branding-iso.XXXXXX)
