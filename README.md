@@ -4,7 +4,7 @@
 
 Aplicación independiente en español para personalizar KDE Plasma 6 en Arch Linux y sus distribuciones derivadas. No instala AyusOS, no sustituye el sistema operativo ni transforma sus repositorios. Reutiliza el aspecto de AyusOS Rolling, conservando el trabajo y la configuración de la distribución anfitriona.
 
-> **0.1.0 · prototipo de desarrollo.** Las pruebas automatizadas realizan cambios reales sobre una configuración de usuario desechable y utilizan una sesión simulada de Plasma. El recorrido gráfico aplica y restaura esos archivos con Qt real. Todavía no se ha validado en una sesión Plasma 6 instalada, por lo que no se recomienda usarlo en un escritorio de trabajo sin probarlo primero en una VM.
+> **0.1.0 · prototipo de desarrollo.** Las pruebas automatizadas realizan cambios reales sobre una configuración de usuario desechable y utilizan una sesión simulada de Plasma. El recorrido gráfico aplica y restaura esos archivos con Qt real. El empaquetado con makepkg también ha superado las 23 pruebas en Arch. Todavía no se ha validado en una sesión Plasma 6 instalada, por lo que no se recomienda usarlo en un escritorio de trabajo sin probarlo primero en una VM.
 
 ![Interfaz del prototipo](docs/preview.png)
 
@@ -29,7 +29,7 @@ KDE Plasma 6 en una sesión de usuario basada en Arch con el servicio de Plasma 
 python -m ayusos_branding
 ```
 
-El paquete de prueba se puede construir desde el código fuente con la receta `packaging/PKGBUILD`: copiarla al directorio del proyecto como `PKGBUILD` y ejecutar `makepkg` como usuario, no como root. La receta está pendiente de validación en Arch. No se ofrece aún un paquete firmado ni una versión estable.
+El paquete de prueba se puede construir desde el código fuente con la receta `packaging/PKGBUILD`: copiarla al directorio del proyecto como `PKGBUILD` y ejecutar `makepkg` como usuario, no como root. La receta ha superado las 23 pruebas y generado el [paquete experimental 0.1.0-1 en Arch](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51787438575/artifacts/17849117448). No se ofrece aún un paquete firmado ni una versión estable.
 
 ## Seguridad y recuperación
 
@@ -53,7 +53,7 @@ Usa `--exacta` únicamente si conoces la diferencia y deseas recuperar la copia 
 QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v
 ```
 
-El laboratorio de Qt hace clic en aplicar, restaurar y cancelar; no toca el escritorio real. Falta la prueba en una instalación Plasma 6 de Arch y al menos dos derivadas (CachyOS, EndeavourOS o Manjaro), incluyendo sesiones Wayland/X11 si están disponibles, uno y varios monitores y reinicio de la sesión. También habrá que verificar recuperación tras interrumpir una aplicación real y el empaquetado con `makepkg`.
+El laboratorio de Qt hace clic en aplicar, restaurar y cancelar; no toca el escritorio real. Falta la prueba en una instalación Plasma 6 de Arch y al menos dos derivadas (CachyOS, EndeavourOS o Manjaro), incluyendo sesiones Wayland/X11 si están disponibles, uno y varios monitores y reinicio de la sesión. También habrá que verificar recuperación tras interrumpir una aplicación real. Hemos iniciado un [laboratorio de Plasma 6 en una VM Arch independiente](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51787871196), usando el paquete experimental exacto; todavía no está validado.
 
 Futuras versiones podrán añadir restauración de paneles completos como opción separada, adaptación a GNOME y Xfce y actualizaciones de recursos sin afectar al sistema anfitrión. La integración con AyusOS Software es un proyecto aparte.
 
