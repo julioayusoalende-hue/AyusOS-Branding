@@ -4,7 +4,7 @@
 
 Aplicación independiente en español para personalizar KDE Plasma 6 en Arch Linux y distribuciones derivadas. No instala AyusOS, no sustituye tu sistema operativo ni transforma sus repositorios. Aplica la apariencia de AyusOS Rolling conservando el trabajo y la configuración del sistema anfitrión.
 
-> **0.1.2 · versión estable, publicada el 25/12/2026.** La misma compilación ha superado 29 pruebas automatizadas y pruebas reales de aplicación y restauración en Arch Linux, CachyOS, Manjaro y EndeavourOS con KDE Plasma 6 y Wayland. También se ha comprobado en Arch la recuperación tras una interrupción deliberada, la conservación de paneles secundarios y la persistencia de la apariencia aplicada y restaurada tras dos reinicios reales.
+> **0.1.3 · versión estable, publicada el 25/12/2026.** Corrige los iconos azules de carpetas normales, carpeta personal y Dolphin. 33 pruebas automatizadas y una VM Arch con Plasma 6 Wayland confirman la migración desde la 0.1.2, los iconos teal en tres tamaños, dos reinicios y restauración conservando los ajustes. La base 0.1.2 también fue validada en CachyOS, Manjaro y EndeavourOS.
 
 ![Interfaz de AyusOS Branding](docs/preview.png)
 
@@ -18,7 +18,7 @@ Aplicación independiente en español para personalizar KDE Plasma 6 en Arch Lin
 
 La aplicación ajusta componentes visuales individuales. **No sustituye el tema global de la distribución** ni modifica sus valores de configuración predeterminados. La paleta conserva su propio acento teal y los colores originales; el recurso del tema visual queda disponible por separado. AyusOS Branding no cambia `/etc`, `/usr`, repositorios, paquetes, gestor de arranque, kernel, archivos personales ni identidad de la distribución al aplicar o restaurar.
 
-### Corrección de iconos (candidato 0.1.3)
+### Corrección de iconos en 0.1.3
 
 Se añade una cobertura explícita de carpetas normales, carpeta personal, carpetas abiertas y el icono de Dolphin con la paleta teal. Si ya aplicaste AyusOS Branding, pulsa **Actualizar iconos** sin restaurar la apariencia: se conservan la configuración, los fondos, el panel y la copia original. Cierra y vuelve a iniciar sesión si las aplicaciones todavía muestran iconos en caché.
 
@@ -30,21 +30,21 @@ Las cuatro distribuciones se han probado en máquinas virtuales con Wayland. Cac
 
 ## Descargar y probar
 
-La [versión estable 0.1.2](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/tag/v0.1.2) está disponible en GitHub Releases. Se ha comprobado que los tres archivos descargados públicamente son idénticos a los del candidato validado.
+La [versión estable 0.1.3](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/tag/v0.1.3) está disponible en GitHub Releases. Se ha comprobado que los tres archivos descargados públicamente son idénticos a los del candidato validado.
 
-- [Descargar paquete Arch 0.1.2-1](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/download/v0.1.2/ayusos-branding-0.1.2-1-any.pkg.tar.zst)
-- [Descargar fuentes completas](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/download/v0.1.2/ayusos-branding-0.1.2-fuentes.tar.gz)
-- [Descargar SHA256SUMS](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/download/v0.1.2/SHA256SUMS)
+- [Descargar paquete Arch 0.1.3-1](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/download/v0.1.3/ayusos-branding-0.1.3-1-any.pkg.tar.zst)
+- [Descargar fuentes completas](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/download/v0.1.3/ayusos-branding-0.1.3-fuentes.tar.gz)
+- [Descargar SHA256SUMS](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/download/v0.1.3/SHA256SUMS)
 
 1. Mantén tu distribución actualizada con su gestor de software habitual.
-2. Descarga el paquete y comprueba su SHA-256. Si descargaste los dos archivos y SHA256SUMS, ejecuta `sha256sum -c SHA256SUMS`. El paquete `ayusos-branding-0.1.2-1-any.pkg.tar.zst` debe coincidir con `88ebf1dd12a5ac38b751983f949fd445d77a3da98a1bdc050f176a2a701a2ce8`. No desactives la política de firmas de tu distribución para instalarlo.
+2. Descarga el paquete y comprueba su SHA-256. Si descargaste los dos archivos y SHA256SUMS, ejecuta `sha256sum -c SHA256SUMS`. El paquete `ayusos-branding-0.1.3-1-any.pkg.tar.zst` debe coincidir con `aefc76ed2dc5eb17e37cf79d14e9e090f93305f9f14478447a10e74941c9766e`. No desactives la política de firmas de tu distribución para instalarlo.
 3. Acude al gestor de paquetes local de tu distribución o, desde el directorio de descarga, ejecuta:
 
 ```bash
-sudo pacman -U ./ayusos-branding-0.1.2-1-any.pkg.tar.zst
+sudo pacman -U ./ayusos-branding-0.1.3-1-any.pkg.tar.zst
 ```
 
-El paquete es local y no se distribuye mediante un repositorio firmado. La comprobación de SHA-256 confirma su integridad, no sustituye la firma del distribuidor. Después, abre **AyusOS Branding** desde el menú de aplicaciones. Selecciona solo los componentes que quieras, aplica y confirma. Para volver a tu configuración anterior, utiliza **Restaurar aspecto anterior**.
+El paquete es local y no se distribuye mediante un repositorio firmado. La comprobación de SHA-256 confirma su integridad, no sustituye la firma del distribuidor. Después, abre **AyusOS Branding** desde el menú de aplicaciones. Si ya tienes el aspecto AyusOS aplicado desde 0.1.2, pulsa **Actualizar iconos** y cierra y vuelve a iniciar sesión; no necesitas restaurar ni volver a aplicar el aspecto. Si es tu primera instalación, selecciona solo los componentes que quieras, aplica y confirma. Para volver a tu configuración anterior, utiliza **Restaurar aspecto anterior**.
 
 Para construir desde las fuentes completas:
 
@@ -69,6 +69,17 @@ ayusos-branding restaurar --confirmar
 ```
 
 Usa `--exacta` únicamente si conoces la diferencia y deseas recuperar la copia completa de los archivos de apariencia afectados. No ejecutes estas operaciones como root.
+
+## Validación de 0.1.3
+
+| Prueba | Resultado |
+| --- | --- |
+| 33 pruebas automatizadas, paquete y 30 recursos | [Correcto](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51836548510) |
+| Migración real 0.1.2 → 0.1.3, siete iconos teal en tamaños 32/48/64, Dolphin, dos reinicios y restauración | [Correcto](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51837416739/artifacts/17868801277) |
+| Reconstrucción de fuentes completas y contenido instalado idéntico | [Correcto](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51838099185/artifacts/17868633359) |
+| Publicación y descarga pública verificada | [Correcto](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51838464143) |
+
+SHA-256 de las fuentes completas 0.1.3: `9b83fa378ffa30809d0c520e0debfba7799fa387b5c0a70b14878ca66f46ea5f`.
 
 ## Validación de 0.1.2
 
