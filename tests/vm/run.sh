@@ -109,13 +109,13 @@ else
     arch-chroot "$guest" pacman-key --populate archlinux "$distro"
   fi
   if [[ "$distro" == endeavouros ]]; then
-    mkdir -p "$guest/opt/ayusos-vm-lab"
-    arch-chroot "$guest" timeout 180 rate-mirrors --save /opt/ayusos-vm-lab/arch-mirrorlist --disable-comments-in-file arch --max-delay=21600
-    arch-chroot "$guest" timeout 180 rate-mirrors --save /opt/ayusos-vm-lab/eos-mirrorlist --disable-comments-in-file endeavouros
-    grep -Eq '^Server[[:space:]]*=' "$guest/opt/ayusos-vm-lab/arch-mirrorlist"
-    grep -Eq '^Server[[:space:]]*=' "$guest/opt/ayusos-vm-lab/eos-mirrorlist"
-    install -m644 "$guest/opt/ayusos-vm-lab/arch-mirrorlist" "$guest/etc/pacman.d/mirrorlist"
-    install -m644 "$guest/opt/ayusos-vm-lab/eos-mirrorlist" "$guest/etc/pacman.d/endeavouros-mirrorlist"
+    install -d -o 65534 -g 65534 -m700 "$guest/opt/ayusos-vm-lab/mirrors"
+    arch-chroot "$guest" runuser -u nobody -- env HOME=/opt/ayusos-vm-lab/mirrors timeout 180 rate-mirrors --save /opt/ayusos-vm-lab/mirrors/arch-mirrorlist --disable-comments-in-file arch --max-delay=21600
+    arch-chroot "$guest" runuser -u nobody -- env HOME=/opt/ayusos-vm-lab/mirrors timeout 180 rate-mirrors --save /opt/ayusos-vm-lab/mirrors/eos-mirrorlist --disable-comments-in-file endeavouros
+    grep -Eq '^Server[[:space:]]*=' "$guest/opt/ayusos-vm-lab/mirrors/arch-mirrorlist"
+    grep -Eq '^Server[[:space:]]*=' "$guest/opt/ayusos-vm-lab/mirrors/eos-mirrorlist"
+    install -m644 "$guest/opt/ayusos-vm-lab/mirrors/arch-mirrorlist" "$guest/etc/pacman.d/mirrorlist"
+    install -m644 "$guest/opt/ayusos-vm-lab/mirrors/eos-mirrorlist" "$guest/etc/pacman.d/endeavouros-mirrorlist"
   fi
   # Install prerequisites from the derivative's own verified repositories.
   arch-chroot "$guest" pacman -Syu --noconfirm --needed "$kernel" mkinitcpio pyside6 papirus-icon-theme sddm xorg-server mesa noto-fonts python curl konsole

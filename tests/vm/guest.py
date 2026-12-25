@@ -148,6 +148,13 @@ b.apply(theme=True,wallpaper=True,panel=False,slug="templario",variant="claro")
         log("RECOVERY_CLI_RC="+str(recovered.returncode))
         log("RECOVERY_CLI_STDOUT="+recovered.stdout.strip())
         log("RECOVERY_CLI_STDERR="+recovered.stderr.strip())
+        if recovered.returncode!=0:
+            # Result diagnostics are only from this disposable lab session.
+            for cmd in (["/usr/bin/systemctl","--user","status","plasma-plasmashell.service","--no-pager"],
+                        ["/usr/bin/systemctl","--user","show","plasma-plasmashell.service","-p","Result","-p","ActiveState","-p","SubState","-p","NRestarts","-p","StartLimitBurst","-p","StartLimitIntervalUSec"],
+                        ["/usr/bin/journalctl","--user","-u","plasma-plasmashell.service","--no-pager","-n","80"]):
+                info=subprocess.run(cmd,capture_output=True,text=True,timeout=10)
+                log("RECOVERY_DIAG="+info.stdout[-16000:]+" "+info.stderr[-1000:])
         assert recovered.returncode==0, recovered.stderr
         assert backend.session.active() and backend.journal() is None
         assert hash_system()==baseline
