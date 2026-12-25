@@ -116,15 +116,30 @@ def main():
         theme=backend.data/"icons"/ICON
         assert not (theme/"48x48/places/inode-directory.svg").exists()
         assert not (theme/"48x48/apps/org.kde.dolphin.svg").exists()
+        # Plasma writes its layout asynchronously after the legacy app
+        # restarts the shell. Wait for writes to settle before comparing.
+        QTest.qWait(8000)
         journal=(backend.state/"active.json").read_bytes()
-        configs={k:(backend.config/k).read_bytes() for k in backend.journal()[0] if (backend.config/k).is_file()}
+        def config_bytes():
+            return {k:(backend.config/k).read_bytes() for k in backend.journal()[0] if (backend.config/k).is_file()}
+        for _ in range(10):
+            configs=config_bytes()
+            QTest.qWait(2000)
+            if config_bytes()==configs:break
+        else:raise RuntimeError("Plasma settings not settled before migration")
         window.refresh_status()
         assert window.icons.isEnabled(),window.status.text()
         QTest.mouseClick(window.icons,Qt.LeftButton);wait_idle(window)
         log(window.status.text())
         assert "actualizados" in window.status.text().lower(),window.status.text()
         assert (backend.state/"active.json").read_bytes()==journal
-        assert {k:(backend.config/k).read_bytes() for k in configs}==configs
+        after_configs=config_bytes()
+        if after_configs!=configs:
+            import difflib
+            for key in configs:
+                if configs[key]!=after_configs.get(key):
+                    log("CONFIG_DIFF:"+key+"\n"+"\n".join(difflib.unified_diff(configs[key].decode(errors="replace").splitlines(),after_configs[key].decode(errors="replace").splitlines())))
+        assert after_configs==configs
         assert (theme/"48x48/places/inode-directory.svg").is_file()
         assert (theme/"48x48/apps/org.kde.dolphin.svg").is_file()
         log("REAL_012_ICON_MIGRATION_PASS")
