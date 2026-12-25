@@ -29,11 +29,11 @@ jobs:
         run: |
           set -euxo pipefail
           cd "$GITHUB_WORKSPACE"
-          test "$(git rev-parse HEAD)" = "1ecc572cb898c2734cdb25f954741a4d2177cb7f"
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)" = "1ecc572cb898c2734cdb25f954741a4d2177cb7f"
           printf '%s  %s\n' 84f6cffe8e4cca195cae59f07f6f169413856b526dac94448355b46df472efe3 /tmp/candidate/ayusos-branding-0.1.1-1-any.pkg.tar.zst | sha256sum --strict -c
           useradd -m ayus-test
           mkdir -p /tmp/sources/ayusos-branding-0.1.1
-          git archive HEAD | tar -xf - -C /tmp/sources/ayusos-branding-0.1.1
+          git -c safe.directory="$GITHUB_WORKSPACE" archive HEAD | tar -xf - -C /tmp/sources/ayusos-branding-0.1.1
           chown -R ayus-test:ayus-test /tmp/sources
           cd /tmp/sources/ayusos-branding-0.1.1
           runuser -u ayus-test -- python tools/fetch_assets.py
