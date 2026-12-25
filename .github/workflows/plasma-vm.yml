@@ -1,0 +1,46 @@
+name: Persistencia y panel secundario en Plasma real
+on:
+  push:
+    branches: [ci/persistence-panels]
+    paths: ['.github/workflows/plasma-vm.yml', 'tests/vm/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  vm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        distro: [arch]
+    container:
+      image: archlinux:base-devel
+      options: --privileged
+    steps:
+      - name: Preparar herramientas de VM desechable
+        run: |
+          test -c /dev/kvm
+          sed -i '/^\[options\]/a DisableSandboxNetwork' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed git arch-install-scripts qemu-desktop e2fsprogs imagemagick python libarchive squashfs-tools erofs-utils
+      - uses: actions/checkout@v4
+      - name: Descargar paquete exacto de la prueba de Arch
+        uses: actions/download-artifact@v4
+        with:
+          name: ayusos-branding-paquete-experimental
+          run-id: 51793948612
+          github-token: ${{ github.token }}
+          path: lab-package
+      - name: Preparar invitado de la distribución y validar Plasma real
+        env:
+          DISTRO: ${{ matrix.distro }}
+        run: bash tests/vm/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plasma-persistencia-panel-secundario
+          path: vm-results/
+          retention-days: 7
+          if-no-files-found: ignore
