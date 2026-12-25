@@ -4,7 +4,7 @@
 
 Aplicación independiente en español para personalizar KDE Plasma 6 en Arch Linux y distribuciones derivadas. No instala AyusOS, no sustituye tu sistema operativo ni transforma sus repositorios. Aplica la apariencia de AyusOS Rolling conservando el trabajo y la configuración del sistema anfitrión.
 
-> **0.1.2 · candidato validado, pendiente de publicación estable.** La misma compilación ha superado 29 pruebas automatizadas y pruebas reales de aplicación y restauración en Arch Linux, CachyOS, Manjaro y EndeavourOS con KDE Plasma 6 y Wayland. También se ha comprobado en Arch la recuperación tras una interrupción deliberada, la conservación de paneles secundarios y la persistencia de la apariencia aplicada y restaurada tras dos reinicios reales.
+> **0.1.2 · versión estable, publicada el 25/12/2026.** La misma compilación ha superado 29 pruebas automatizadas y pruebas reales de aplicación y restauración en Arch Linux, CachyOS, Manjaro y EndeavourOS con KDE Plasma 6 y Wayland. También se ha comprobado en Arch la recuperación tras una interrupción deliberada, la conservación de paneles secundarios y la persistencia de la apariencia aplicada y restaurada tras dos reinicios reales.
 
 ![Interfaz de AyusOS Branding](docs/preview.png)
 
@@ -26,11 +26,15 @@ Las cuatro distribuciones se han probado en máquinas virtuales con Wayland. Cac
 
 ## Descargar y probar
 
-La [página de versiones](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases) será el lugar de descarga estable. Hasta la publicación, el [candidato 0.1.2 verificado](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51803501242/artifacts/17855991381) incluye el paquete Arch, las fuentes completas y SHA256SUMS.
+La [versión estable 0.1.2](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/tag/v0.1.2) está disponible en GitHub Releases. Se ha comprobado que los tres archivos descargados públicamente son idénticos a los del candidato validado.
+
+- [Descargar paquete Arch 0.1.2-1](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/download/v0.1.2/ayusos-branding-0.1.2-1-any.pkg.tar.zst)
+- [Descargar fuentes completas](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/download/v0.1.2/ayusos-branding-0.1.2-fuentes.tar.gz)
+- [Descargar SHA256SUMS](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases/download/v0.1.2/SHA256SUMS)
 
 1. Mantén tu distribución actualizada con su gestor de software habitual.
 2. Descarga el paquete y comprueba su SHA-256. Si descargaste los dos archivos y SHA256SUMS, ejecuta `sha256sum -c SHA256SUMS`. El paquete `ayusos-branding-0.1.2-1-any.pkg.tar.zst` debe coincidir con `88ebf1dd12a5ac38b751983f949fd445d77a3da98a1bdc050f176a2a701a2ce8`. No desactives la política de firmas de tu distribución para instalarlo.
-3. En una VM, acude al gestor de paquetes local de tu distribución o, desde el directorio de descarga, ejecuta:
+3. Acude al gestor de paquetes local de tu distribución o, desde el directorio de descarga, ejecuta:
 
 ```bash
 sudo pacman -U ./ayusos-branding-0.1.2-1-any.pkg.tar.zst
@@ -74,7 +78,7 @@ Usa `--exacta` únicamente si conoces la diferencia y deseas recuperar la copia 
 | Dos reinicios reales: persistencia, panel secundario y restauración preservando ajustes ajenos | [Correcto](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51802613529/artifacts/17854853683) |
 | Reconstrucción desde fuentes completas: 29 pruebas y contenido instalado idéntico | [Correcto](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51803501242/artifacts/17855991381) |
 
-La reconstrucción reproduce el contenido instalado; los metadatos de compilación pueden diferir. El candidato conserva el binario exacto probado. SHA-256 de las fuentes completas: `fe0ebb3bd364be2bd189c4ec36fd958ff5e99c23724459eb548bb003ac868948`.
+La reconstrucción reproduce el contenido instalado; los metadatos de compilación pueden diferir. La publicación conserva el binario exacto probado y las descargas públicas se han verificado con SHA-256. SHA-256 de las fuentes completas: `fe0ebb3bd364be2bd189c4ec36fd958ff5e99c23724459eb548bb003ac868948`.
 
 ## Origen, recursos y licencias
 
