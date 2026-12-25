@@ -88,13 +88,15 @@ def main():
         for _ in range(60):
             after=panel_values()
             new=set(after)-set(existing)
-            if len(new)==1:break
-            QTest.qWait(500)
-        else: raise RuntimeError("Secondary panel configuration did not appear")
-        secondary=next(iter(new))
+            if len(new)==1:
+                secondary=next(iter(new))
+                widgets=panel_widgets(secondary)
+                if "org.kde.plasma.digitalclock" in widgets.values():
+                    break
+            QTest.qWait(1000)
+        else: raise RuntimeError("Secondary panel and clock configuration did not appear: "+str(Config((backend.config/LAYOUT).read_bytes()).groups.keys()))
         original=after[secondary]
-        widgets=panel_widgets(secondary)
-        assert any(p=="org.kde.plasma.digitalclock" for p in widgets.values()),widgets
+        assert "org.kde.plasma.digitalclock" in widgets.values(),widgets
         log("SECONDARY_PANEL="+secondary+" "+str(original))
         window=Window(backend);window.show();QTest.qWait(500)
         assert window.apply.isEnabled(),window.status.text()
