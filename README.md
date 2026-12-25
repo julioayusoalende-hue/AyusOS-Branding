@@ -2,72 +2,79 @@
 
 **Tu distribución, con la identidad visual de AyusOS.**
 
-Aplicación independiente en español para personalizar KDE Plasma 6 en Arch Linux y sus distribuciones derivadas. No instala AyusOS, no sustituye el sistema operativo ni transforma sus repositorios. Reutiliza el aspecto de AyusOS Rolling, conservando el trabajo y la configuración de la distribución anfitriona.
+Aplicación independiente en español para personalizar KDE Plasma 6 en Arch Linux y distribuciones derivadas. No instala AyusOS, no sustituye tu sistema operativo ni transforma sus repositorios. Aplica la apariencia de AyusOS Rolling conservando el trabajo y la configuración del sistema anfitrión.
 
-> **0.1.2 · candidato de desarrollo, no estable.** La nueva revisión aplica los componentes visuales por separado, sin sustituir el tema global anfitrión ni regenerar los valores de KDE. Utiliza el propio acento del esquema de AyusOS y registra la huella exacta del archivo de colores que aplica. La corrección aún requiere repetir las pruebas reales. En la revisión previa 0.1.0, las pruebas automatizadas realizan cambios reales sobre una configuración de usuario desechable y utilizan una sesión simulada de Plasma. El recorrido gráfico aplica y restaura esos archivos con Qt real. El empaquetado con makepkg también ha superado las 23 pruebas en Arch. El paquete experimental 0.1.0-1 se ha validado también en una instalación limpia de Arch con KDE Plasma 6.8.4 y Wayland: aplicación y restauración gráficas correctas, con paneles existentes conservados y sin cambios en el inventario de paquetes, pacman.conf ni os-release. La revisión 0.1.0-2 separó el empaquetado de la versión menor de Python y volvió a superar la aplicación y restauración en Arch. La 0.1.1 añade una recuperación acotada del límite de reinicios de Plasma, conservando la apariencia restaurada ante fallos; evita solapar paneles secundarios y protege recursos personalizados en futuras actualizaciones. La 0.1.1 ha superado 29 pruebas automatizadas y una nueva VM Arch real, incluida la recuperación por terminal tras interrumpir deliberadamente el proceso. Manjaro KDE también ha superado aplicación y restauración en una VM derivada de su ISO oficial; CachyOS y EndeavourOS también han superado ambas pruebas en máquinas virtuales derivadas de ISO oficiales verificadas. Continúa la prueba de persistencia después de reiniciar; no se recomienda usarla en un escritorio de trabajo sin probarla primero en una VM.
+> **0.1.2 · candidato validado, pendiente de publicación estable.** La misma compilación ha superado 29 pruebas automatizadas y pruebas reales de aplicación y restauración en Arch Linux, CachyOS, Manjaro y EndeavourOS con KDE Plasma 6 y Wayland. También se ha comprobado en Arch la recuperación tras una interrupción deliberada, la conservación de paneles secundarios y la persistencia de la apariencia aplicada y restaurada tras dos reinicios reales.
 
-![Interfaz del prototipo](docs/preview.png)
+![Interfaz de AyusOS Branding](docs/preview.png)
 
-## Funciones
+## ¿Qué puedes cambiar?
 
-- Tema de AyusOS: colores, estilo Breeze, iconos Papirus con detalles teal (si los aporta el paquete instalado), bordes de ventana y tipografía Noto cuando está disponible.
-- Doce parejas de fondos de Rolling en resolución original, con vista previa y selección de la variante clara u oscura.
-- Panel opcional: flotante, parte inferior, grosor de AyusOS y menú con icono propio cuando se selecciona también el tema. El candidato 0.1.1 selecciona un panel principal por pantalla y conserva los paneles secundarios. **Conserva** los widgets, lanzadores, actividades y pantallas del usuario; no reemplaza el escritorio completo.
-- Paleta de Ghostty disponible con un nombre independiente, sin cambiar la configuración de la terminal.
-- Copia previa y restauración en tres vías. Se conservan los cambios posteriores no relacionados, y los conflictos se muestran antes de sustituir la copia exacta.
-- Todas las operaciones de apariencia funcionan sin privilegios y quedan limitadas a la cuenta actual. No modifica `/etc`, `/usr`, repositorios, paquetes, gestor de arranque, kernel, archivos personales ni identidad de la distribución.
+- Colores y estilo Breeze de AyusOS, ventanas, fuentes Noto si están disponibles e iconos Papirus con detalles teal.
+- Doce parejas de fondos de Rolling en resolución original, con vista previa y variantes claras y oscuras.
+- Panel inferior flotante opcional, con grosor de AyusOS y menú con icono propio cuando se selecciona también el tema. Se mantienen los widgets, lanzadores, actividades y paneles secundarios.
+- Paleta de Ghostty disponible con un nombre independiente, sin cambiar tu configuración de terminal.
+- Copia previa y restauración: los cambios posteriores no relacionados se conservan; los conflictos se muestran antes de sustituir la copia exacta.
 
-## Requisitos para probar en una VM
+La aplicación ajusta componentes visuales individuales. **No sustituye el tema global de la distribución** ni modifica sus valores de configuración predeterminados. La paleta conserva su propio acento teal y los colores originales; el recurso del tema visual queda disponible por separado. AyusOS Branding no cambia `/etc`, `/usr`, repositorios, paquetes, gestor de arranque, kernel, archivos personales ni identidad de la distribución al aplicar o restaurar.
 
-KDE Plasma 6 en una sesión de usuario basada en Arch con el servicio de Plasma administrado por systemd en ejecución; Python 3.10 o posterior, PySide6 (paquete `pyside6` en Arch) y Papirus para la opción de tema. En instalaciones que no cumplen los requisitos la aplicación permite contemplar la galería, pero rechaza cambios para proteger la configuración.
+## Requisitos y compatibilidad
 
-1. Extrae el directorio fuente con sus recursos. Si usas un clon del repositorio, ejecuta primero `python tools/fetch_assets.py`; recupera los archivos originales de una revisión fijada y comprueba su integridad.
-2. En la VM instala las dependencias desde el gestor de software de la propia distribución (no las instala la aplicación).
-3. Desde el directorio del proyecto, ejecuta:
+KDE Plasma 6 en una sesión de usuario basada en Arch con el servicio de Plasma administrado por systemd en ejecución; Python 3.10 o posterior, PySide6 (paquete `pyside6`) y Papirus. El paquete utiliza el Python propio de cada distribución. Si no se cumplen los requisitos, permite contemplar la galería pero rechaza cambios para proteger la configuración.
+
+Las cuatro distribuciones se han probado en máquinas virtuales con Wayland. CachyOS, Manjaro y EndeavourOS se prepararon con sus respectivas ISO oficiales verificadas y repositorios propios: no se afirma que fueran instalaciones realizadas por Calamares. No se han certificado todavía todas las combinaciones de hardware, varios monitores reales ni sesiones X11; se recomienda una prueba previa en VM si tu configuración es especial. GNOME y Xfce quedan para futuras versiones.
+
+## Descargar y probar
+
+La [página de versiones](https://github.com/julioayusoalende-hue/AyusOS-Branding/releases) será el lugar de descarga estable. Hasta la publicación, el [candidato 0.1.2 verificado](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51803501242/artifacts/17855991381) incluye el paquete Arch, las fuentes completas y SHA256SUMS.
+
+1. Mantén tu distribución actualizada con su gestor de software habitual.
+2. Descarga el paquete y comprueba su SHA-256. Si descargaste los dos archivos y SHA256SUMS, ejecuta `sha256sum -c SHA256SUMS`. El paquete `ayusos-branding-0.1.2-1-any.pkg.tar.zst` debe coincidir con `88ebf1dd12a5ac38b751983f949fd445d77a3da98a1bdc050f176a2a701a2ce8`. No desactives la política de firmas de tu distribución para instalarlo.
+3. En una VM, acude al gestor de paquetes local de tu distribución o, desde el directorio de descarga, ejecuta:
 
 ```bash
-python -m ayusos_branding
+sudo pacman -U ./ayusos-branding-0.1.2-1-any.pkg.tar.zst
 ```
 
-El paquete de prueba se puede construir desde el código fuente con la receta `packaging/PKGBUILD`: copiarla al directorio del proyecto como `PKGBUILD` y ejecutar `makepkg` como usuario, no como root. La revisión actual ha superado 29 pruebas y generado el [paquete experimental 0.1.1-1 en Arch](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51793948612/artifacts/17851619429). No se ofrece aún un paquete firmado ni una versión estable.
+El paquete es local y no se distribuye mediante un repositorio firmado. La comprobación de SHA-256 confirma su integridad, no sustituye la firma del distribuidor. Después, abre **AyusOS Branding** desde el menú de aplicaciones. Selecciona solo los componentes que quieras, aplica y confirma. Para volver a tu configuración anterior, utiliza **Restaurar aspecto anterior**.
+
+Para construir desde las fuentes completas:
+
+```bash
+makepkg
+```
+
+Ejecuta `makepkg` como usuario, no como root. Si partes de un clon del repositorio en lugar del archivo de fuentes completo, ejecuta primero `python tools/fetch_assets.py`; recupera los archivos originales de una revisión fijada y comprueba su integridad. Instala las dependencias desde el gestor de software de tu propia distribución.
 
 ## Seguridad y recuperación
 
 Antes de escribir preferencias, la aplicación comprueba la sesión y el formato de los archivos, instala recursos visuales bajo nombres propios en las rutas de usuario, toma el bloqueo exclusivo de la operación, detiene Plasma para evitar escrituras concurrentes, guarda un registro con las copias anteriores y aplica cambios a un conjunto fijo de archivos.
 
-Las copias se guardan bajo `$XDG_STATE_HOME/ayusos-branding` (por defecto, `~/.local/state/ayusos-branding`). Si se detectan configuraciones enlazadas, rutas fuera de la carpeta personal, recursos distintos con el mismo nombre o claves protegidas, se cancela la operación. Si se interrumpe durante un cambio, la copia se conserva para poder recuperar la apariencia.
+Las copias se guardan bajo `$XDG_STATE_HOME/ayusos-branding` (por defecto, `~/.local/state/ayusos-branding`). Si se detectan configuraciones enlazadas, rutas fuera de la carpeta personal, recursos distintos con el mismo nombre o claves protegidas, se cancela la operación. Si se interrumpe durante un cambio, la copia se conserva.
 
-**Restaurar aspecto anterior** deshace los valores que cambió la aplicación y conserva los cambios no relacionados. Si hay un conflicto se ofrece la restauración exacta únicamente tras una confirmación adicional, conservando también una copia de los archivos actuales. Los recursos visuales quedan disponibles e inactivos después de restaurar; no se eliminan archivos del usuario. En la primera versión se restaura antes de aplicar una segunda apariencia para no perder la copia original.
+**Restaurar aspecto anterior** deshace los valores que cambió la aplicación y conserva los cambios no relacionados. Si hay un conflicto se ofrece la restauración exacta únicamente tras una confirmación adicional, conservando también una copia de los archivos actuales. Los recursos visuales quedan disponibles e inactivos después de restaurar; no se eliminan archivos del usuario. Restaura antes de aplicar una segunda apariencia para no perder la copia original. Antes de desinstalar el paquete, restaura la apariencia si ya no quieres usarla.
 
-Para recuperar desde una terminal de Plasma, en la VM:
+Para recuperar desde una terminal de tu sesión de usuario:
 
 ```bash
-python -m ayusos_branding restaurar --confirmar
+ayusos-branding restaurar --confirmar
 ```
 
 Usa `--exacta` únicamente si conoces la diferencia y deseas recuperar la copia completa de los archivos de apariencia afectados. No ejecutes estas operaciones como root.
 
-## Pruebas y próximos pasos
+## Validación de 0.1.2
 
-```bash
-QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v
-```
+| Prueba | Resultado |
+| --- | --- |
+| 29 pruebas de núcleo e interfaz Qt, paquete y 30 recursos | [Correcto](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51802169563) |
+| Arch Linux: aplicación, restauración y recuperación por terminal tras interrupción | [Correcto](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51803473675/artifacts/17856240552) |
+| CachyOS: aplicación y restauración | [Correcto](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51803473675/artifacts/17856077725) |
+| Manjaro: aplicación y restauración | [Correcto](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51803473675/artifacts/17854994250) |
+| EndeavourOS: aplicación y restauración | [Correcto](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51803473675/artifacts/17856335437) |
+| Dos reinicios reales: persistencia, panel secundario y restauración preservando ajustes ajenos | [Correcto](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51802613529/artifacts/17854853683) |
+| Reconstrucción desde fuentes completas: 29 pruebas y contenido instalado idéntico | [Correcto](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51803501242/artifacts/17855991381) |
 
-El laboratorio de Qt hace clic en aplicar, restaurar y cancelar; no toca el escritorio real. **Primera validación real superada (25 de diciembre de 2026):** [laboratorio de Arch Linux con KDE Plasma 6.8.4, Wayland](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51789159468) con el paquete experimental exacto 0.1.0-1. La interfaz aplicó el aspecto AyusOS y lo restauró correctamente; se comprobó que los paneles existentes se conservaron y que el inventario de paquetes, pacman.conf y os-release permanecieron inalterados. [Capturas y registros del laboratorio](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51789159468/artifacts/17850496296).
-
-**Validación de recuperación de 0.1.1 (25/12):** [aplicación, restauración y recuperación real tras una interrupción deliberada en Arch 6.8.4 Wayland](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51794483101/artifacts/17852760088). El paquete exacto 0.1.1-1 se verificó con SHA-256 `84f6cffe8e4cca195cae59f07f6f169413856b526dac94448355b46df472efe3`.
-
-**Manjaro KDE 27.1 (25/12):** [aplicación y restauración reales en una VM derivada de su ISO oficial verificada](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51796449694/artifacts/17853432329), con la misma versión 0.1.1-1, KDE Wayland y sin cambios en el inventario de paquetes, pacman.conf ni os-release. No es una instalación Calamares.
-
-**CachyOS (25/12):** [aplicación y restauración reales en una VM derivada de su ISO oficial verificada](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51796697466/artifacts/17853222452); paquete 0.1.1-1 con KDE Wayland y configuración de sistema intacta. No es una instalación Calamares.
-
-**EndeavourOS (25/12):** [aplicación y restauración en VM derivada de su ISO oficial verificada](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51798701425/artifacts/17854241128), versión 0.1.1-1 con KDE Wayland y configuración de sistema intacta. No es una instalación Calamares.
-
-**Candidato verificable:** [paquete exacto, fuentes completas y SHA256SUMS](https://github.com/julioayusoalende-hue/AyusOS-Branding/actions/runs/51797479958/artifacts/17853585858). La reconstrucción a partir de las fuentes completas superó 29 pruebas y produjo un contenido instalado idéntico al binario probado. Se conserva el binario exacto, no se afirma igualdad byte a byte de los archivos de paquete reconstruidos.
-
-Se ha verificado el panel secundario real durante la aplicación. La prueba de persistencia de 0.1.1 confirmó el esquema real tras reiniciar, pero KDE regeneró colores derivados y provocó un conflicto al restaurar. La nueva revisión 0.1.2 evita sustituir el tema global y aplica la paleta completa de AyusOS con su propio acento, pendiente de revalidación. Queda por verificar el entorno de varios monitores reales. Las sesiones X11 no se anuncian como verificadas. No se afirma todavía compatibilidad universal ni se ha publicado una versión estable.
-
-Futuras versiones podrán añadir restauración de paneles completos como opción separada, adaptación a GNOME y Xfce y actualizaciones de recursos sin afectar al sistema anfitrión. La integración con AyusOS Software es un proyecto aparte.
+La reconstrucción reproduce el contenido instalado; los metadatos de compilación pueden diferir. El candidato conserva el binario exacto probado. SHA-256 de las fuentes completas: `fe0ebb3bd364be2bd189c4ec36fd958ff5e99c23724459eb548bb003ac868948`.
 
 ## Origen, recursos y licencias
 
